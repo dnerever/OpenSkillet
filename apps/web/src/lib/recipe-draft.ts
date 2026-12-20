@@ -1,11 +1,11 @@
+import { deriveSteps } from '@openskillet/core';
 import {
-  deriveSteps,
   formatDuration,
   safeParseRecipe,
   serializeRecipe,
   type Frontmatter,
   type RecipeDoc,
-} from '@openskillet/core';
+} from '@openskillet/format';
 import { parse as parseYaml, stringify } from 'yaml';
 
 /**

@@ -1,10 +1,70 @@
 import { Resend } from 'resend';
-import { mailer } from '../env.ts';
+import { env, mailer } from '../env.ts';
 import { captureException } from './sentry.ts';
 
 export const mailConfigured = mailer !== null;
 
 const client = mailer ? new Resend(mailer.apiKey) : null;
+const testMailLog: { to: string; line: string }[] = [];
+
+/** Returns and removes the fallback messages sent to an address in test mode. */
+export function takeTestMailLogs(to: string): string[] {
+  const matches: string[] = [];
+  for (let i = testMailLog.length - 1; i >= 0; i--) {
+    if (testMailLog[i]?.to === to) matches.push(testMailLog.splice(i, 1)[0]!.line);
+  }
+  return matches.reverse();
+}
+
+export type MailSenderMode = 'unconfigured' | 'sandbox' | 'custom';
+
+export function getMailSenderMode(from: string | null): MailSenderMode {
+  if (!from) return 'unconfigured';
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from;
+  const domain = address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+  return domain === 'resend.dev' ? 'sandbox' : 'custom';
+}
+
+export const mailSenderMode = getMailSenderMode(mailer?.from ?? null);
+
+type MailClient = {
+  emails: {
+    send(message: {
+      from: string;
+      to: string;
+      subject: string;
+      html: string;
+    }): Promise<{ error: { message: string } | null }>;
+  };
+};
+
+/** Creates delivery around an injectable provider client for isolated tests. */
+export function createMailDelivery(
+  mailClient: MailClient | null,
+  transport: { from: string } | null,
+  capture: (err: unknown) => void = captureException,
+) {
+  return async function deliver(
+    message: { to: string; subject: string; html: string },
+    fallback: string,
+  ): Promise<void> {
+    if (!mailClient || !transport) {
+      const line = `[mailer] No RESEND_API_KEY set. ${fallback}`;
+      if (env.NODE_ENV === 'test') testMailLog.push({ to: message.to, line });
+      console.log(line);
+      return;
+    }
+
+    try {
+      const { error } = await mailClient.emails.send({ from: transport.from, ...message });
+      if (error) throw new Error(`Resend failed to send "${message.subject}": ${error.message}`);
+    } catch (err) {
+      console.error('[mailer] send failed', err);
+      capture(err);
+      throw err;
+    }
+  };
+}
 
 /**
  * Delivers one message, or — with no transport configured — logs `fallback`
@@ -18,24 +78,7 @@ const client = mailer ? new Resend(mailer.apiKey) : null;
  * still thrown rather than surfaced to the requester, because the endpoints
  * that send must answer identically whether or not the address has an account.
  */
-async function deliver(
-  message: { to: string; subject: string; html: string },
-  fallback: string,
-): Promise<void> {
-  if (!client || !mailer) {
-    console.log(`[mailer] No RESEND_API_KEY set. ${fallback}`);
-    return;
-  }
-
-  try {
-    const { error } = await client.emails.send({ from: mailer.from, ...message });
-    if (error) throw new Error(`Resend failed to send "${message.subject}": ${error.message}`);
-  } catch (err) {
-    console.error('[mailer] send failed', err);
-    captureException(err);
-    throw err;
-  }
-}
+const deliver = createMailDelivery(client, mailer);
 
 export function sendPasswordResetEmail(to: string, url: string): Promise<void> {
   return deliver(

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { mergeDocuments, parseRecipe, serializeRecipe } from '@openskillet/core';
+import { mergeDocuments } from '@openskillet/core';
+import { parseRecipe, serializeRecipe } from '@openskillet/format';
 
 /**
  * The demo data, as data.
@@ -30,7 +31,7 @@ export type Change = { message: string; edits: Edit[] };
 
 export type SeedRecipe = {
   role: Role;
-  /** A file in `packages/core/src/__fixtures__`, without `.md`. Also the slug. */
+  /** A file in `packages/format/src/__fixtures__`, without `.md`. Also the slug. */
   fixture: string;
   /** Versions written straight after the recipe is created. */
   history?: Change[];
@@ -208,7 +209,7 @@ export const stars: SeedStar[] = [
 
 /* --------------------------------------------------------------- content -- */
 
-const FIXTURES = new URL('../../../../packages/core/src/__fixtures__/', import.meta.url);
+const FIXTURES = new URL('../../../../packages/format/src/__fixtures__/', import.meta.url);
 
 /** The form every stored version is in. Edits are written against this. */
 export function canonical(text: string): string {

@@ -1,12 +1,10 @@
+import { formatQuantity, formatUnit, restateQuantity } from '@openskillet/core';
 import {
-  formatQuantity,
-  formatUnit,
   humanizeDuration,
-  restateQuantity,
   type Frontmatter,
   type MeasurementSystem,
   type Phase,
-} from '@openskillet/core';
+} from '@openskillet/format';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { thumbUrlFor } from '../lib/api.ts';
 import { DEFAULT_CONTENT_LICENSE, licenseNameFor, licenseUrlFor } from '../lib/license.ts';

@@ -6,7 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RecipeParseError, SCHEMA_VERSION } from '@openskillet/core';
+import { RecipeParseError, SCHEMA_VERSION } from '@openskillet/format';
 import { ZodError } from 'zod';
 import { auth } from './auth.ts';
 import { db, sql as rawSql } from './db/index.ts';
@@ -15,20 +15,24 @@ import { withViewer, type AppEnv } from './middleware/session.ts';
 import { renderPage } from './og.ts';
 import { renderSitemap } from './sitemap.ts';
 import { listRoutes } from './routes/lists.ts';
+import { groceryRoutes } from './routes/grocery.ts';
 import { mediaRoutes } from './routes/media.ts';
 import { meRoutes } from './routes/me.ts';
 import { proposalRoutes } from './routes/proposals.ts';
-import { recipeRoutes, userRoutes } from './routes/recipes.ts';
+import { createRecipeImportRoutes, recipeRoutes, userRoutes } from './routes/recipes.ts';
+import type { ImportNetwork } from './import/fetch-recipe.ts';
 import { feedbackRoutes } from './routes/feedback.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { ImportUrlError, NotARecipeError } from './import/fetch-recipe.ts';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from './services/authorization.ts';
-import { mailConfigured } from './services/mailer.ts';
+import { mailConfigured, mailSenderMode, takeTestMailLogs } from './services/mailer.ts';
 import { captureException } from './services/sentry.ts';
 import { UploadError } from './services/media.ts';
 import { ProposalError } from './services/proposals.ts';
 import { StorageUnavailableError } from './services/storage.ts';
 import { NoChangesError, RecipeHasDescendantsError } from './services/recipes.ts';
+import { loginIdRoutes } from './routes/login-id.ts';
+import { recoveryEmailRoutes } from './routes/recovery-email.ts';
 
 /**
  * Everything the browser talks to lives under `/api`, matching the path the web
@@ -39,7 +43,7 @@ import { NoChangesError, RecipeHasDescendantsError } from './services/recipes.ts
  * The app is built separately from the server so tests can call it directly
  * with `app.request(...)` — no port, no sockets.
  */
-export function createApp() {
+export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
   const app = new Hono<AppEnv>();
   const api = new Hono<AppEnv>();
 
@@ -88,6 +92,9 @@ export function createApp() {
     );
   }
 
+  app.route('/api/auth', loginIdRoutes);
+  app.route('/api/auth', recoveryEmailRoutes);
+
   // better-auth owns everything under /api/auth and must run before withViewer:
   // it is what mints the session the rest of the app then reads.
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
@@ -95,7 +102,7 @@ export function createApp() {
   api.use('*', withViewer);
 
   api.get('/health', async (c) => {
-    let database: 'up' | 'down' = 'down';
+    let database: 'up' | 'down';
     try {
       await rawSql`select 1`;
       database = 'up';
@@ -108,6 +115,10 @@ export function createApp() {
         status: database === 'up' ? 'ok' : 'degraded',
         database,
         schemaVersion: SCHEMA_VERSION,
+        mail: {
+          configured: mailConfigured,
+          senderMode: mailSenderMode,
+        },
         auth: {
           emailPassword: true,
           github: githubOAuth !== null,
@@ -122,6 +133,14 @@ export function createApp() {
     );
   });
 
+  if (env.NODE_ENV === 'test') {
+    api.get('/test/mail-log', (c) => {
+      const to = c.req.query('to');
+      if (!to) return c.json({ error: 'to is required' }, 400);
+      return c.json({ entries: takeTestMailLogs(to) });
+    });
+  }
+
   api.route('/', meRoutes);
   // Before the recipe routes: `/recipes/:handle/:slug/proposals` must not be
   // matched as a recipe named "proposals" by a looser pattern.
@@ -130,8 +149,10 @@ export function createApp() {
   // Before the recipe routes for the same reason proposals are: nothing under
   // `/lists/...` may be matched as a recipe by a looser pattern.
   api.route('/', listRoutes);
+  api.route('/', groceryRoutes);
   api.route('/', reportRoutes);
   api.route('/', feedbackRoutes);
+  api.route('/', createRecipeImportRoutes(options.importNetwork));
   api.route('/', recipeRoutes);
   api.route('/', userRoutes);
 

@@ -93,7 +93,7 @@ export function ProposeForm({
           </button>
         </div>
         {mutation.error && (
-          <p className="bad">
+          <p className="bad" role="alert">
             {describeOpenError(mutation.error)}{' '}
             {mutation.error.message === 'already_open' && (
               <Link

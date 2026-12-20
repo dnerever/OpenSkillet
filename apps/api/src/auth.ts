@@ -1,7 +1,8 @@
 import { APIError, betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { emailOTP } from 'better-auth/plugins/email-otp';
+import { anonymous, emailOTP, username } from 'better-auth/plugins';
+import { like } from 'drizzle-orm';
 import { db, schema } from './db/index.ts';
 import { env, githubOAuth } from './env.ts';
 import { deleteAccount } from './services/account-deletion.ts';
@@ -115,6 +116,16 @@ export const auth = betterAuth({
         await sendVerificationCodeEmail(email, otp);
       },
     }),
+    anonymous({
+      disableDeleteAnonymousUser: true,
+      generateName: () => 'Anonymous cook',
+    }),
+    username({
+      displayUsername: false,
+      minUsernameLength: 64,
+      maxUsernameLength: 64,
+      usernameValidator: (value) => /^[a-f0-9]{64}$/.test(value),
+    }),
   ],
 
   // Per client address, in memory (one instance). Stated rather than left to
@@ -128,6 +139,8 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       '/sign-in/email': { window: 60, max: 10 },
+      '/sign-in/username': { window: 60, max: 10 },
+      '/sign-in/anonymous': { window: 3600, max: 5 },
       '/sign-up/email': { window: 3600, max: 10 },
       '/request-password-reset': { window: 3600, max: 5 },
       '/reset-password': { window: 3600, max: 10 },
@@ -147,6 +160,13 @@ export const auth = betterAuth({
     additionalFields: {
       handle: { type: 'string', required: false, input: true },
       bio: { type: 'string', required: false, input: false },
+      loginIdSaved: {
+        type: 'boolean',
+        required: false,
+        input: false,
+        returned: false,
+        defaultValue: false,
+      },
     },
 
     // The new address is always verified before it replaces the old one (no
@@ -169,6 +189,9 @@ export const auth = betterAuth({
       beforeDelete: async (user) => {
         const handle = (user as { handle?: unknown }).handle;
         if (typeof handle !== 'string') throw new Error('user record has no handle');
+        await db
+          .delete(schema.verifications)
+          .where(like(schema.verifications.identifier, `recovery-email:${user.id}:%`));
         await deleteAccount(db, { id: user.id, handle });
       },
     },

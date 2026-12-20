@@ -24,7 +24,7 @@ Recipes are **public by default**, with a binary private toggle (§5.1). The *sh
 ## 2. Architecture decisions
 
 ### ADR-001 — Split API + SPA
-`apps/api` (Hono, TypeScript) and `apps/web` (Vite + React) as separate deployables sharing `packages/core`.
+`apps/api` (Hono, TypeScript) and `apps/web` (Vite + React) are separate deployables sharing `packages/format` for the recipe document and `packages/core` for app feature logic.
 **Why:** the public REST API becomes a first-class product surface — a future `openskillet` CLI, mobile app, or "publish from my own site" integration falls out for free. That matters a lot for something positioning itself as an open archive.
 **Cost accepted:** two dev servers, CORS config, two deploy targets.
 
@@ -102,7 +102,7 @@ Rules:
 Node 24.20 locally. Built-in test runner (`node --test`), native TS type-stripping, npm 11 workspaces — no extra toolchain.
 **Why not Bun:** the only argument for it was that local Node was past EOL. That's gone, and one boring runtime across local/CI/prod beats a marginally faster install.
 
-**One gotcha this forces:** Node's type-stripping skips anything under `node_modules`, and workspace packages resolve through symlinks there. So `packages/core` is **compiled to `dist/` via `tsc --build`** with project references, and everything consumes the built output. `npm run dev` keeps `tsc -b --watch` running alongside the servers.
+**One gotcha this forces:** Node's type-stripping skips anything under `node_modules`, and workspace packages resolve through symlinks there. So workspace packages are **compiled to `dist/` via `tsc --build`**, and everything consumes the built output. `npm run dev` keeps the package watchers running alongside the servers.
 
 ### ADR-005 — Private recipes are a cross-cutting concern, not a column
 `recipes.visibility ∈ {'public','private'}`, binary, defaulting to `'public'`. See §5.1 — this is an authorization concern that touches every read path, not a flag to check in one place.
@@ -146,11 +146,13 @@ OpenSkillet/
 │           ├── components/         # RecipeView, DiffView, Editor, CookMode
 │           └── lib/api.ts          # generated from OpenAPI
 ├── packages/
-│   └── core/                       # PURE. No I/O, no DB, no network.
-│       ├── schema.ts               # Zod schema for frontmatter, schema:1
-│       ├── parse.ts                # text -> RecipeDoc
-│       ├── serialize.ts            # RecipeDoc -> normalized text
-│       ├── hash.ts                 # sha256 over normalized text
+│   ├── format/                     # LANGUAGE-NEUTRAL recipe document format
+│   │   ├── SPEC.md                 # normative document, field and normalization spec
+│   │   ├── recipe.schema.json      # JSON Schema for the structural format
+│   │   ├── conformance/            # valid/invalid fixture corpus
+│   │   └── src/                    # parser, serializer, schema and upgrade path
+│   └── core/                       # PURE app features. No I/O, no DB, no network.
+│       ├── hash.ts                 # sha256 over normalized serialized text
 │       ├── diff.ts                 # text diff + semantic ingredient/step diff
 │       ├── merge.ts                # 3-way merge, conflict hunks
 │       ├── ancestry.ts             # merge base over the version DAG
@@ -168,7 +170,7 @@ OpenSkillet/
 └── package.json                    # npm workspaces
 ```
 
-`packages/core` is the crown jewel: pure functions, no I/O, exhaustively testable, reusable by a future CLI. Keep it that way.
+`packages/format` owns the language-neutral document contract and is the only package that imports YAML/Zod. `packages/core` owns OpenSkillet feature logic and may depend on `packages/format`; apps import format types/parser entry points directly rather than routing format concerns through feature modules.
 
 ---
 
@@ -196,6 +198,10 @@ comments     (id, proposal_id, author_id, body, created_at)
 stars        (user_id, recipe_id, PRIMARY KEY (user_id, recipe_id))
 media        (id, recipe_id, uploader_id, storage_key, thumb_key,
               mime, bytes, width, height, created_at)
+grocery_lists (id, owner_id UNIQUE, created_at, updated_at)
+grocery_items (id, list_id, item, amounts, unmeasured, notes, created_at, updated_at)
+grocery_imports (list_id, recipe_id, version_id, scale_key, imported_at,
+                 PRIMARY KEY (list_id, version_id, scale_key))
 ```
 
 Notes:
@@ -266,6 +272,10 @@ Continuing §5.1's numbering, because these are the same kind of rule:
 18. **Nobody can remove or demote the owner.** The owner is `lists.owner_id` and never a `list_collaborators` row, so this is a fact about the schema rather than a check somebody can forget. Anyone else may always show themselves out.
 19. **Losing a role is immediate.** A demoted admin's next write is refused and a removed collaborator's next read of a private list 404s.
 
+### Grocery lists
+
+The grocery list is a private working list, distinct from curated lists of recipe references. Each signed-in user gets one persistent list, created on first read or write. Items keep the shopping model's compatible quantity buckets, unmeasured state, and ingredient notes; matching names merge, compatible units sum, and incompatible measures stay separate. Recipe imports run through the normal recipe visibility check and use the scale and unit system currently shown on the recipe page. Repeating an import at the same recipe version and scale is idempotent; another scale or a new recipe version can be imported separately.
+
 ### 5.3 Deletion
 
 **A recipe with descendants cannot be deleted.** `versions.parent_version_id` is
@@ -313,7 +323,7 @@ GET    /users/:handle
 GET    /users/:handle/recipes
 
 POST   /recipes                                 { slug, content, message } → recipe + root version
-POST   /recipes/import                          { url, visibility? } → fetch schema.org/Recipe JSON-LD, create
+POST   /recipes/import                          { url } → schema.org/Recipe JSON-LD draft for review (does not save)
 GET    /recipes/:owner/:slug                    head version, parsed doc, fork/star counts
 PUT    /recipes/:owner/:slug                    { content, message } → new version, advance head
 DELETE /recipes/:owner/:slug                    409 `has_descendants` once anyone has forked it
@@ -349,10 +359,25 @@ DELETE /lists/:owner/:slug/collaborators/:handle
 GET    /users/:handle/lists
 GET    /me/lists?recipe=:handle/:slug           the add-to-list picker, in one request
 
+GET    /me/grocery-list                         private, lazy-created grocery list
+POST   /me/grocery-list/items                   add a manual item (matching names merge)
+PATCH  /me/grocery-list/items/:id               update quantities/notes
+DELETE /me/grocery-list/items/:id               remove an item
+POST   /me/grocery-list/recipes/:owner/:slug/ingredients
+                                                { scale?, units? } — authorized recipe ingredients, once per version and scale
+
 GET    /search?q=&tag=&sort=
 DELETE /media/:id                               the row, then both objects
 GET    /recipes/:owner/:slug/raw                text/markdown — the archive promise
 ```
+
+URL import is an authenticated, rate-limited preview. The server follows at
+most five HTTP(S) redirects, resolves and pins each connection to a public
+address, rejects private/loopback/link-local targets, and caps the response at
+2 MiB and 20 seconds. The browser receives a draft only; it shows a licensing
+notice and requires the cook to review and explicitly save the recipe. Source
+URL and available author/publication attribution stay in the document and are
+shown on the saved recipe.
 
 `/raw` matters: it's the guarantee that every recipe is retrievable as a plain portable file.
 
@@ -360,7 +385,8 @@ GET    /recipes/:owner/:slug/raw                text/markdown — the archive pr
 
 ## 6. Testing
 
-- **`packages/core`** — the strictest tier. A corpus of 20 real recipes, each required to parse and round-trip through the serializer byte for byte; merge-engine table tests covering clean merge / conflict / criss-cross / fast-forward / no-op.
+- **`packages/format`** — valid/invalid conformance fixtures, each valid fixture paired with parsed-output JSON, plus parser and canonical round-trip tests. The format corpus and synthetic upgrade tests fail CI when they disagree.
+- **`packages/core`** — feature tests for diff, merge, scaling, conversion, shopping, and step/timer derivation.
 - **`apps/api`** — HTTP integration tests against a real Postgres and S3-compatible storage — the Compose services locally, service containers in CI. Each run signs up its own users and deletes exactly those rows afterwards (`test-support.ts`), so the suite is safe against a dev database; `test-guard.ts` refuses a non-local one. Cover authz explicitly: can a non-owner `PUT`? merge a proposal? (No.)
 - **`apps/web`** — `node --test` for the pure helpers in `src/lib`, and Playwright (`e2e/`) on three flows only: sign up → create → view; fork → edit; propose → merge. Playwright drives the production build, served the way the container serves it.
 - **CI gate:** format, lint (typescript-eslint, type-aware), typecheck, all three unit/integration suites, and the Playwright flows — on every push, since they take seconds.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { deriveSteps, safeParseRecipe, serializeRecipe } from '@openskillet/core';
+import { deriveSteps } from '@openskillet/core';
+import { safeParseRecipe, serializeRecipe } from '@openskillet/format';
 import { STARTER_RECIPE } from './starter-recipe.ts';
 
 describe('the starter recipe', () => {
