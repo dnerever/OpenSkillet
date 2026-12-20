@@ -1,7 +1,6 @@
 import { convertIngredient } from './convert.ts';
 import { formatQuantity, formatUnit } from './scale.ts';
-import type { Ingredient } from './types.ts';
-import { normalizeUnit, unitBase, type MeasurementSystem } from './units.ts';
+import { normalizeUnit, unitBase, type Ingredient, type MeasurementSystem } from '@openskillet/format';
 
 /**
  * Amounts written into the method — "combine the flours with 700g of the

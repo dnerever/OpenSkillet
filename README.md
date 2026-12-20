@@ -56,18 +56,22 @@ flowchart LR
   SPA["apps/web<br/>React + TanStack Router"] -->|"/api"| API["apps/api<br/>Hono on Node"]
   API --> PG[("Postgres<br/>Drizzle")]
   API --> S3[("S3-compatible<br/>object storage")]
-  CORE["packages/core<br/>pure recipe logic"] -.-> SPA
+  FMT["packages/format<br/>recipe document format"] -.-> SPA
+  FMT -.-> CORE["packages/core<br/>pure app logic"]
+  CORE -.-> SPA
   CORE -.-> API
 ```
 
 A few decisions that carry most of the weight — each is written up in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
 
-- **The merge engine is pure.** [`packages/core`](packages/core/src) — parse,
-  serialize, diff, three-way [merge](packages/core/src/merge.ts), merge-base
+- **The merge engine is pure.** [`packages/core`](packages/core/src) — diff,
+  three-way [merge](packages/core/src/merge.ts), merge-base
   [ancestry](packages/core/src/ancestry.ts), scaling, unit conversion — imports
   no database, network or filesystem, so it is tested exhaustively and shared
   by the API and the browser.
+- **The recipe format is separate.** [`packages/format`](packages/format)
+  defines the language-neutral document contract, parser and serializer.
 - **Versions are whole-document snapshots with parent pointers**, not a git
   object store. A merge records a second parent, so every later merge base can
   see through it.
@@ -109,15 +113,18 @@ live site links to above.
 
 ## Layout
 
-| Path                   | What                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `packages/core`        | **Pure** recipe-document logic: parse, serialize, hash, diff, merge, scale, convert. No I/O. |
-| `apps/api`             | Hono API on Node, Drizzle + Postgres.                                                        |
-| `apps/web`             | Vite + React SPA.                                                                            |
-| `docs/ARCHITECTURE.md` | Architecture decisions, data model, authorization rules and API surface.                     |
-| `docs/DEPLOY.md`       | Deploying: one Docker service on Render, Postgres on Neon.                                   |
+| Path                   | What                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `packages/core`        | **Pure** app feature logic: hash, diff, merge, scale, convert. No I/O.        |
+| `packages/format`      | Language-neutral recipe format, parser, JSON Schema and conformance fixtures. |
+| `packages/cli`         | Read-only `openrecipe` workspace CLI: fetch, lint and semantic diff.          |
+| `apps/api`             | Hono API on Node, Drizzle + Postgres.                                         |
+| `apps/web`             | Vite + React SPA.                                                             |
+| `docs/ARCHITECTURE.md` | Architecture decisions, data model, authorization rules and API surface.      |
+| `docs/DEPLOY.md`       | Deploying: one Docker service on Render, Postgres on Neon.                    |
 
-`packages/core` compiles to `dist/` and both apps import the built output —
+`packages/format` and `packages/core` compile to `dist/` and apps import their
+built outputs —
 Node's TypeScript type-stripping skips `node_modules`, and workspace packages
 resolve through symlinks there. `npm run dev` keeps `tsc -b --watch` running so
 `dist/` stays fresh.
@@ -170,6 +177,24 @@ first; on a machine with Chrome but no Playwright browsers, point it at Chrome:
 npm run build && npm run db:migrate
 PLAYWRIGHT_CHANNEL=chrome npm run test:e2e
 ```
+
+## Read-only CLI
+
+The monorepo includes a private workspace CLI for public recipes; it does not
+require an account or token. Build it once, then invoke its workspace command:
+
+```bash
+npm run build -w @openskillet/cli
+npm exec --workspace=@openskillet/cli -- openrecipe get @openrecipe-dev/tartine-country-loaf
+npm exec --workspace=@openskillet/cli -- openrecipe lint ./recipe.md
+npm exec --workspace=@openskillet/cli -- openrecipe diff ./before.md ./after.md
+```
+
+`get` writes the raw Markdown to stdout. `lint` checks the recipe document
+against the reference format parser; `diff` reports semantic recipe changes.
+Set `OPENRECIPE_API_URL` to use another OpenSkillet API origin. Authenticated
+commands and publishing/installing a distributable package are not part of this
+first cut.
 
 ## Demo data
 

@@ -1,10 +1,5 @@
-import type {
-  Frontmatter,
-  LineChange,
-  Phase,
-  SemanticChange,
-  ShoppingAmount,
-} from '@openskillet/core';
+import type { Frontmatter, Phase } from '@openskillet/format';
+import type { LineChange, SemanticChange, ShoppingAmount } from '@openskillet/core';
 
 export type PublicUser = {
   id: string;

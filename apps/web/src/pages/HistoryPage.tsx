@@ -1,4 +1,5 @@
-import { deriveSteps, parseRecipe } from '@openskillet/core';
+import { deriveSteps } from '@openskillet/core';
+import { parseRecipe } from '@openskillet/format';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';

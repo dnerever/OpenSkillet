@@ -3,6 +3,7 @@ import { normalizeBody } from './body.ts';
 import { RecipeParseError, type Position, type RecipeIssue } from './errors.ts';
 import { FrontmatterSchema } from './schema.ts';
 import type { Frontmatter, RecipeDoc } from './types.ts';
+import { upgradeRecipeFrontmatter } from './upgrade.ts';
 
 export type ParseResult = { ok: true; doc: RecipeDoc } | { ok: false; issues: RecipeIssue[] };
 
@@ -85,7 +86,29 @@ export function safeParseRecipe(text: string): ParseResult {
     };
   }
 
-  const parsed = FrontmatterSchema.safeParse(raw);
+  let normalizedRaw: unknown = raw;
+  const rawRecord = raw as Record<string, unknown>;
+  if (
+    typeof rawRecord.schema === 'number' &&
+    rawRecord.schema !== 1
+  ) {
+    const upgraded = upgradeRecipeFrontmatter(raw);
+    if (!upgraded.ok) {
+      return {
+        ok: false,
+        issues: [
+          {
+            path: 'schema',
+            message: upgraded.message,
+            position: at(nodeOffset(yamlDoc, ['schema'])),
+          },
+        ],
+      };
+    }
+    normalizedRaw = upgraded.data;
+  }
+
+  const parsed = FrontmatterSchema.safeParse(normalizedRaw);
   if (!parsed.success) {
     return {
       ok: false,

@@ -1,0 +1,19 @@
+{
+  "name": "@openskillet/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "openrecipe": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build -w @openskillet/format && npm run build -w @openskillet/core && node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@openskillet/core": "*",
+    "@openskillet/format": "*"
+  }
+}

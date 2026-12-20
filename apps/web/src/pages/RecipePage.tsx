@@ -1,4 +1,5 @@
-import { detectSystem, humanizeDuration } from '@openskillet/core';
+import { detectSystem } from '@openskillet/core';
+import { humanizeDuration } from '@openskillet/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useCallback, useMemo, useState } from 'react';
