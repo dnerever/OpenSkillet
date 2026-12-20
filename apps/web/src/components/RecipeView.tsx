@@ -5,7 +5,7 @@ import {
   type MeasurementSystem,
   type Phase,
 } from '@openskillet/format';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { thumbUrlFor } from '../lib/api.ts';
 import { DEFAULT_CONTENT_LICENSE, licenseNameFor, licenseUrlFor } from '../lib/license.ts';
 import { ingredientsInStep, statedAmount } from '../lib/step-ingredients.ts';
@@ -109,38 +109,35 @@ function useSectionNav(bar: { current: HTMLElement | null }) {
     };
   }, [bar]);
 
-  const goTo = useCallback(
-    (id: string) => {
-      const target = document.getElementById(id);
-      if (!target) return;
+  const goTo = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
 
-      // Tapping the section you are already in means "take me to the top of
-      // it", and forgets the mark, so coming back later agrees with that.
-      const here = id === current.current;
-      const remembered = here ? 0 : (marks.current.get(id) ?? 0);
-      if (here) marks.current.delete(id);
+    // Tapping the section you are already in means "take me to the top of
+    // it", and forgets the mark, so coming back later agrees with that.
+    const here = id === current.current;
+    const remembered = here ? 0 : (marks.current.get(id) ?? 0);
+    if (here) marks.current.delete(id);
 
-      // A section that has shrunk since — a closed shopping list, a shorter
-      // scale — must not be scrolled off its own end.
-      const offset = Math.max(0, Math.min(remembered, target.offsetHeight - 120));
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A section that has shrunk since — a closed shopping list, a shorter
+    // scale — must not be scrolled off its own end.
+    const offset = Math.max(0, Math.min(remembered, target.offsetHeight - 120));
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      settling.current = true;
-      window.scrollTo({
-        top: anchorOf(target, bar.current) + offset,
-        behavior: reduced ? 'auto' : 'smooth',
-      });
+    settling.current = true;
+    window.scrollTo({
+      top: anchorOf(target, bar.current) + offset,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
 
-      const release = () => {
-        settling.current = false;
-      };
-      window.addEventListener('scrollend', release, { once: true });
-      // `scrollend` never comes when the page was already where it was asked
-      // to go, and is not everywhere yet. The timeout is the actual guarantee.
-      window.setTimeout(release, 1000);
-    },
-    [bar],
-  );
+    const release = () => {
+      settling.current = false;
+    };
+    window.addEventListener('scrollend', release, { once: true });
+    // `scrollend` never comes when the page was already where it was asked
+    // to go, and is not everywhere yet. The timeout is the actual guarantee.
+    window.setTimeout(release, 1000);
+  };
 
   return { active, goTo };
 }

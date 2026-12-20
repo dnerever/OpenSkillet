@@ -13,7 +13,7 @@ import {
   type DecorationSet,
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { changedLineNumbers } from '../lib/change-lines.ts';
 
 /**
@@ -45,7 +45,9 @@ export function SourceEditor({
 
   // Kept in a ref so a new `onChange` identity never tears down the editor.
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     const parent = host.current;

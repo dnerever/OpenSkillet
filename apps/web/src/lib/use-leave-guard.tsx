@@ -1,5 +1,5 @@
 import { useBlocker } from '@tanstack/react-router';
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useFeedback } from '../components/Feedback.tsx';
 
 /**
@@ -13,11 +13,10 @@ import { useFeedback } from '../components/Feedback.tsx';
 export function useLeaveGuard(dirty: boolean, message: string) {
   const { confirm } = useFeedback();
   const allowed = useRef(false);
-  // Read when the navigation happens, not when the page last rendered:
-  // `allow` and the navigation it permits run back to back, with no render
-  // in between for a captured value to catch up in.
   const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
+  useLayoutEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
   const blocking = () => dirtyRef.current && !allowed.current;
 
   useBlocker({

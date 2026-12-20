@@ -5,7 +5,7 @@ import { ApiError, setPassword, type Health } from '../lib/api.ts';
 import { emailOtp, requestPasswordReset, signIn } from '../lib/auth.ts';
 import { safeRedirect } from '../lib/redirect.ts';
 import { SESSION_KEY } from '../lib/session.ts';
-import { useBotCheck, type BotCheck } from './BotCheck.tsx';
+import { BotCheckSlot, useBotCheck, type BotCheck } from './BotCheck.tsx';
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
@@ -158,7 +158,7 @@ function AuthForms({
               Forgot password?
             </button>
 
-            <div ref={bot.slot} className="bot-check" />
+            <BotCheckSlot bot={bot} />
             {error && (
               <p className="bad" role="alert">
                 {error}
@@ -611,7 +611,7 @@ function EmailSignUpFlow({
             required
           />
         </label>
-        <div ref={bot.slot} className="bot-check" />
+        <BotCheckSlot bot={bot} />
         {error && (
           <p className="bad" role="alert">
             {error}
@@ -691,7 +691,7 @@ function EmailSignUpFlow({
         <Link to="/privacy">Privacy Policy</Link>.
       </p>
 
-      <div ref={bot.slot} className="bot-check" />
+      <BotCheckSlot bot={bot} />
 
       <div className="row">
         <button type="submit" disabled={busy}>
@@ -783,7 +783,7 @@ function ForgotPasswordForm({
           />
         </label>
 
-        <div ref={bot.slot} className="bot-check" />
+        <BotCheckSlot bot={bot} />
         {error && (
           <p className="bad" role="alert">
             {error}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useFeedback } from '../components/Feedback.tsx';
 import { LoadFailure, Loading } from '../components/LoadState.tsx';
 import { SignInLink } from '../components/SignInLink.tsx';
@@ -289,8 +289,13 @@ function GroceryItemRow({
   onRemove: () => void;
   saving: boolean;
 }) {
-  const [amounts, setAmounts] = useState(item.amounts);
-  useEffect(() => setAmounts(item.amounts), [item.amounts]);
+  const [amountState, setAmountState] = useState({
+    source: item.amounts,
+    amounts: item.amounts,
+  });
+  if (amountState.source !== item.amounts)
+    setAmountState({ source: item.amounts, amounts: item.amounts });
+  const amounts = amountState.source === item.amounts ? amountState.amounts : item.amounts;
   const notes = item.notes.filter((note) => note !== item.unmeasuredNote);
   const annotations = [
     ...notes,
@@ -331,11 +336,12 @@ function GroceryItemRow({
                   step="any"
                   value={amount.qty}
                   onChange={(event) =>
-                    setAmounts((current) =>
-                      current.map((entry, i) =>
+                    setAmountState((current) => ({
+                      source: item.amounts,
+                      amounts: current.amounts.map((entry, i) =>
                         i === index ? { ...entry, qty: Number(event.target.value) } : entry,
                       ),
-                    )
+                    }))
                   }
                 />
               </label>
@@ -344,8 +350,9 @@ function GroceryItemRow({
                 <input
                   value={amount.unit ?? ''}
                   onChange={(event) =>
-                    setAmounts((current) =>
-                      current.map((entry, i) =>
+                    setAmountState((current) => ({
+                      source: item.amounts,
+                      amounts: current.amounts.map((entry, i) =>
                         i === index
                           ? {
                               qty: entry.qty,
@@ -353,7 +360,7 @@ function GroceryItemRow({
                             }
                           : entry,
                       ),
-                    )
+                    }))
                   }
                   placeholder="unit"
                   maxLength={32}
@@ -362,7 +369,11 @@ function GroceryItemRow({
             </div>
           ))
         ) : (
-          <button type="button" className="linkish" onClick={() => setAmounts([{ qty: 1 }])}>
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => setAmountState({ source: item.amounts, amounts: [{ qty: 1 }] })}
+          >
             Add quantity
           </button>
         )}
