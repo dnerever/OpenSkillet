@@ -175,7 +175,11 @@ describe('account settings', () => {
 
     const [after] = await db.select().from(users).where(eq(users.id, id));
     assert.equal(after?.email, newEmail);
-    assert.equal(after?.emailVerified, true);
+    assert.equal(
+      after?.emailVerified,
+      false,
+      'verifying the new inbox does not verify an account with an unverified current address',
+    );
     assert.equal((await signIn(newEmail, PASSWORD)).status, 200);
     assert.equal((await signIn(email, PASSWORD)).status, 401);
   });
