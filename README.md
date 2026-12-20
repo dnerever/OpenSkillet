@@ -35,6 +35,9 @@ or [its history](https://openskillet.com/openrecipe-dev/tartine-country-loaf/his
   can download from `/raw` and keep. Ingredients are structured; the method is
   prose. Write one in a form or as the source, a tab apart, and unsaved work
   survives a closed tab.
+- **Import from a recipe URL.** Structured recipe data becomes an editable
+  draft with its source credited. Review it and confirm you have the right to
+  use it before saving; imports are never published automatically.
 - **Built for the kitchen.** Scale by yield or by one ingredient, switch metric
   and US units, and amounts written into the steps ("700g of the water") follow
   along. A timeline shows how the time splits across the sections. Cook step by
@@ -168,10 +171,13 @@ Everything else is optional, and documented in [`.env.example`](.env.example):
 ## End-to-end tests
 
 `npm run test:e2e` drives the three flows `docs/ARCHITECTURE.md` §6 names and
-checks the landing page, sign-in form, recipe editor, recipe page and mobile cook
+checks the landing page, sign-in and sign-up forms, search, recipe editor and
+page, proposals, lists, grocery list, version history and diff, and mobile cook
 mode with axe's WCAG 2.0/2.1/2.2 A/AA rules, in a real browser against the
-production build served the way the container serves it. Build and migrate
-first; on a machine with Chrome but no Playwright browsers, point it at Chrome:
+production build served the way the container serves it. The accessibility
+checks also exercise both colour themes, reduced motion, and reflow at 200% zoom.
+Build and migrate first; on a machine with Chrome but no Playwright browsers,
+point it at Chrome:
 
 ```bash
 npm run build && npm run db:migrate

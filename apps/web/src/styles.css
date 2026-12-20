@@ -86,6 +86,7 @@ body {
 main {
   flex: 1 0 auto;
   width: 100%;
+  min-width: 0;
   /* Focused after each navigation (see `useMainFocus`), which is not a place
      the reader chose, so it draws no ring. */
   outline: none;
@@ -272,6 +273,7 @@ button:focus-visible {
 }
 .topbar {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 1.25rem;
   padding: 0.9rem max(1.5rem, env(safe-area-inset-right)) 0.9rem
@@ -382,7 +384,15 @@ button:focus-visible {
    only if the gaps give a little; the bar must never be wider than the screen. */
 @media (max-width: 34rem) {
   .topbar {
-    gap: 0.75rem;
+    gap: min(0.75rem, 3vw);
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+  .topbar .topbar-cta {
+    padding-inline: 0.6rem;
+    font-size: 0.85rem;
+  }
+  .account-handle {
+    max-width: min(7rem, 20vw);
   }
 }
 
@@ -425,6 +435,8 @@ a {
 }
 .site-footer {
   border-top: 1px solid var(--rule);
+  width: 100%;
+  min-width: 0;
   padding: 1.25rem max(1.5rem, env(safe-area-inset-right))
     calc(1.25rem + env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
@@ -465,6 +477,10 @@ a {
  */
 .theme-toggle {
   display: flex;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--rule);
@@ -873,6 +889,8 @@ a.button.secondary {
   .section-switch .button {
     display: flex;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     align-items: center;
     justify-content: center;
     min-height: 44px;
@@ -893,10 +911,16 @@ a.button.secondary {
     box-shadow: inset 0 -2px 0 var(--accent);
   }
   .section-switch .button {
-    flex: 0 0 auto;
-    padding: 0 1rem;
+    flex: 1;
+    padding: 0 0.5rem;
     color: var(--paper);
     background: var(--accent);
+  }
+  .cols > * {
+    min-width: 0;
+  }
+  .recipe-history .panel-head {
+    flex-wrap: wrap;
   }
   /* Clear of the bar the scroll is being driven by. */
   .cols > section {
@@ -1960,6 +1984,9 @@ button.star.on {
   border-radius: 14px;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
+.more:not([open]) > .more-menu {
+  display: none;
+}
 .more-menu button,
 .more-menu .button,
 .more-menu a.button {
@@ -2055,6 +2082,7 @@ button.star.on {
 .cook-head h1 {
   display: flex;
   flex: 1;
+  min-width: 0;
   align-items: baseline;
   justify-content: center;
   gap: 0;
@@ -2079,6 +2107,11 @@ button.star.on {
 @media (max-width: 42rem) {
   .cook-head h1 {
     font-size: 0.92rem;
+  }
+  .cook-head button {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    font-size: 0.72rem;
   }
 }
 .cook-progress {
@@ -3524,6 +3557,8 @@ main:has(.recipe-page) {
   margin-bottom: 0;
 }
 .recipe-panel h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(2.1rem, 3.8vw, 3.3rem);
 }
 .recipe-panel .lede {
