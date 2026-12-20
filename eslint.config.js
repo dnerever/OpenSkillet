@@ -26,8 +26,12 @@ export default tseslint.config(
         // Explicit rather than `projectService`: test files belong to each
         // package's `tsconfig.test.json`, which a service would never find.
         project: [
+          'packages/format/tsconfig.json',
+          'packages/format/tsconfig.test.json',
           'packages/core/tsconfig.json',
           'packages/core/tsconfig.test.json',
+          'packages/cli/tsconfig.json',
+          'packages/cli/tsconfig.test.json',
           'apps/api/tsconfig.json',
           'apps/api/tsconfig.test.json',
           'apps/web/tsconfig.json',

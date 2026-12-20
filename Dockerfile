@@ -10,12 +10,14 @@ WORKDIR /app
 
 # Manifests first, so a dependency-free code change reuses the install layer.
 COPY package.json package-lock.json ./
+COPY packages/format/package.json packages/format/
 COPY packages/core/package.json packages/core/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci
 
 COPY tsconfig.base.json ./
+COPY packages/format packages/format
 COPY packages/core packages/core
 COPY apps/api apps/api
 COPY apps/web apps/web
@@ -31,8 +33,9 @@ COPY apps/web apps/web
 ARG VITE_SENTRY_DSN
 ARG VITE_PLAUSIBLE_SCRIPT_SRC
 
-# core -> dist, api -> dist, web -> static bundle
-RUN npm run build -w @openskillet/core \
+# format -> dist, core -> dist, api -> dist, web -> static bundle
+RUN npm run build -w @openskillet/format \
+ && npm run build -w @openskillet/core \
  && npm run build -w @openskillet/api \
  && npm run build -w @openskillet/web
 
@@ -52,6 +55,7 @@ ENV NODE_ENV=production
 # of migration tooling this container never runs, and every megabyte of it is
 # image pull time on every deploy.
 COPY package.json package-lock.json ./
+COPY packages/format/package.json packages/format/
 COPY packages/core/package.json packages/core/
 COPY apps/api/package.json apps/api/
 #
@@ -76,6 +80,8 @@ RUN npm ci --omit=dev --omit=optional \
 # guarantees the binaries match the ones the build resolved.
 COPY --from=build /app/node_modules/@img node_modules/@img
 
+COPY --from=build /app/packages/format/package.json packages/format/package.json
+COPY --from=build /app/packages/format/dist packages/format/dist
 COPY --from=build /app/packages/core/dist packages/core/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/web/dist apps/web/dist

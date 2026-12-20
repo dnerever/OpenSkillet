@@ -1,8 +1,4 @@
-import {
-  deriveSteps,
-  formatQuantity,
-  formatUnit,
-} from '@openskillet/core';
+import { deriveSteps, formatQuantity, formatUnit } from '@openskillet/core';
 import { DEFAULT_CONTENT_LICENSE, licenseUrlFor } from '@openskillet/format';
 import type { Db } from './db/index.ts';
 import { env } from './env.ts';

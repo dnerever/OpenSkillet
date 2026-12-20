@@ -15,7 +15,7 @@ ingredients:
   - { qty: null, item: rice flour, group: Dough, note: for dusting the banneton }
 equipment: [dutch oven, banneton, bench scraper]
 tags: [bread, sourdough, baking]
-source: { url: "https://tartinebakery.com", attribution: Chad Robertson }
+source: { url: 'https://tartinebakery.com', attribution: Chad Robertson }
 license: CC-BY-SA-4.0
 ---
 

@@ -65,14 +65,18 @@ export function setRateLimitsEnabled(value: boolean): void {
  */
 export function rateLimit(
   name: string,
-  { windowSeconds, max }: { windowSeconds: number; max: number },
+  {
+    windowSeconds,
+    max,
+    keyBy = 'user',
+  }: { windowSeconds: number; max: number; keyBy?: 'ip' | 'user' },
   limit: RateLimiter = limiter,
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (!enabled) return next();
 
     const ip = clientIp(c.req.raw.headers);
-    const who = c.get('user')?.id ?? `ip:${ip}`;
+    const who = keyBy === 'ip' ? `ip:${ip}` : (c.get('user')?.id ?? `ip:${ip}`);
     const result = limit.consume(`${name}:${who}`, windowSeconds, max);
     if ('retryAfter' in result) {
       captureMessage(`Rate limit hit: ${name}`, { name, signedIn: c.get('user') !== null });
@@ -99,6 +103,20 @@ export const limits = {
   report: rateLimit('report', { windowSeconds: TEN_MINUTES, max: 10 }),
   // Open to anyone signed out, so the address is all there is to count by.
   feedback: rateLimit('feedback', { windowSeconds: TEN_MINUTES, max: 5 }),
+  anonymousSignup: rateLimit('anonymous-sign-up', {
+    windowSeconds: 3600,
+    max: 5,
+    keyBy: 'ip',
+  }),
+  loginIdSignIn: rateLimit('login-id-sign-in', {
+    windowSeconds: TEN_MINUTES,
+    max: 10,
+    keyBy: 'ip',
+  }),
+  recoveryEmail: rateLimit('recovery-email', {
+    windowSeconds: 3600,
+    max: 3,
+  }),
   upload: rateLimit('upload', { windowSeconds: TEN_MINUTES, max: 30 }),
   listCreate: rateLimit('list-create', { windowSeconds: TEN_MINUTES, max: 30 }),
 };

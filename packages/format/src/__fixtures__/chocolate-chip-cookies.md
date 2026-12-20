@@ -5,16 +5,16 @@ description: Miso replaces the salt-and-dairy depth browned butter used to bring
 yield: { count: 18, unit: cookie }
 time: { prep: 25m, cook: 12m, total: 36h }
 ingredients:
-  - { qty: 180, unit: g, item: vegan butter, note: "block, not spread" }
-  - { qty: 60, unit: g, item: tahini, note: "well stirred" }
+  - { qty: 180, unit: g, item: vegan butter, note: 'block, not spread' }
+  - { qty: 60, unit: g, item: tahini, note: 'well stirred' }
   - { qty: 40, unit: g, item: white miso }
   - { qty: 200, unit: g, item: dark brown sugar }
   - { qty: 100, unit: g, item: granulated sugar }
-  - { qty: 120, unit: ml, item: aquafaba, note: "liquid from one tin of chickpeas" }
+  - { qty: 120, unit: ml, item: aquafaba, note: 'liquid from one tin of chickpeas' }
   - { qty: 2, unit: tsp, item: vanilla extract }
   - { qty: 320, unit: g, item: plain flour }
   - { qty: 1, unit: tsp, item: baking soda }
-  - { qty: 300, unit: g, item: dark chocolate, note: "chopped, not chips" }
+  - { qty: 300, unit: g, item: dark chocolate, note: 'chopped, not chips' }
   - { qty: null, item: flaky salt, note: for finishing }
 equipment: [stand mixer, sheet pan]
 tags: [baking, dessert, vegan]

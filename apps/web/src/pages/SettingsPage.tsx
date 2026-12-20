@@ -1,7 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { ApiError, fetchHealth, setPassword as setFirstPassword } from '../lib/api.ts';
+import {
+  ApiError,
+  fetchHealth,
+  requestRecoveryEmail,
+  setPassword as setFirstPassword,
+} from '../lib/api.ts';
 import {
   changeEmail,
   changePassword,
@@ -81,10 +86,10 @@ export function SettingsPage() {
     <section className="narrow">
       <h1>Settings</h1>
       <p className="lede">
-        Signed in as @{user.handle} ({user.email}).
+        Signed in as @{user.handle} ({user.email ?? 'no recovery email linked'}).
       </p>
 
-      <EmailSection />
+      <EmailSection email={user.email ?? null} />
       <PasswordSection />
       <SessionsSection />
       <SignInMethodsSection />
@@ -93,15 +98,19 @@ export function SettingsPage() {
   );
 }
 
-function EmailSection() {
+function EmailSection({ email }: { email: string | null }) {
   const [newEmail, setNewEmail] = useState('');
   const { busy, outcome, run } = useAction();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      const result = await changeEmail({ newEmail, callbackURL: '/settings' });
-      if (result.error) return { error: failure(result.error) };
+      if (email) {
+        const result = await changeEmail({ newEmail, callbackURL: '/settings' });
+        if (result.error) return { error: failure(result.error) };
+      } else {
+        await requestRecoveryEmail(newEmail);
+      }
       setNewEmail('');
       // Same words whether or not the address is taken: the API answers alike.
       return `If ${newEmail} can receive mail, we’ve sent it a link. Your email changes once you follow it and, if your current address is verified, once you have approved the change from the message we sent there.`;
@@ -110,10 +119,16 @@ function EmailSection() {
 
   return (
     <section className="panel">
-      <h2>Email</h2>
+      <h2>{email ? 'Email' : 'Recovery email'}</h2>
+      {!email && (
+        <p>
+          Without a recovery email, a lost login ID or password cannot be recovered. You can add a
+          verified email here to enable password reset.
+        </p>
+      )}
       <form onSubmit={submit}>
         <label>
-          New email
+          {email ? 'New email' : 'Recovery email'}
           <input
             type="email"
             value={newEmail}
@@ -124,7 +139,7 @@ function EmailSection() {
         </label>
         <Messages outcome={outcome} />
         <button type="submit" disabled={busy}>
-          {busy ? 'Sending…' : 'Change email'}
+          {busy ? 'Sending…' : email ? 'Change email' : 'Add recovery email'}
         </button>
       </form>
     </section>

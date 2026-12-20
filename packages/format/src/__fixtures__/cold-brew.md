@@ -5,7 +5,7 @@ yield: { count: 1, unit: l }
 time: { prep: 5m, total: 16h }
 ingredients:
   - { qty: 200, unit: g, item: coffee, note: coarse grind }
-  - { qty: 1, unit: l, item: water, note: "filtered, room temperature" }
+  - { qty: 1, unit: l, item: water, note: 'filtered, room temperature' }
 equipment: [large jar, fine sieve]
 tags: [coffee, drinks, make-ahead]
 ---
