@@ -5,8 +5,8 @@ description: Brine it a day ahead. Everything else is secondary.
 yield: { count: 4, unit: serving }
 time: { prep: 20m, cook: 1h15m, total: 25h }
 ingredients:
-  - { qty: 1.2, unit: kg, item: cauliflower, note: "one large head, leaves left on" }
-  - { qty: 60, unit: g, item: fine sea salt, note: "for the brine" }
+  - { qty: 1.2, unit: kg, item: cauliflower, note: 'one large head, leaves left on' }
+  - { qty: 60, unit: g, item: fine sea salt, note: 'for the brine' }
   - { qty: 2, unit: l, item: water }
   - { qty: 60, unit: ml, item: olive oil }
   - { qty: 2, unit: tbsp, item: white miso }

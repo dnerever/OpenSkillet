@@ -5,19 +5,19 @@ description: Oat cream first, wine second, tomato last, and three hours of patie
 yield: { count: 8, unit: serving }
 time: { prep: 30m, active: 45m, cook: 3h, total: 4h }
 ingredients:
-  - { qty: 700, unit: g, item: cremini mushrooms, note: "pulsed to a coarse mince" }
-  - { qty: 200, unit: g, item: walnuts, note: "toasted and finely chopped" }
-  - { qty: 150, unit: g, item: dried porcini, note: "soaked, liquid reserved" }
-  - { qty: 1, unit: ea, item: onion, note: "finely diced" }
-  - { qty: 1, unit: ea, item: carrot, note: "finely diced" }
-  - { qty: 2, unit: ea, item: celery stalks, note: "finely diced" }
+  - { qty: 700, unit: g, item: cremini mushrooms, note: 'pulsed to a coarse mince' }
+  - { qty: 200, unit: g, item: walnuts, note: 'toasted and finely chopped' }
+  - { qty: 150, unit: g, item: dried porcini, note: 'soaked, liquid reserved' }
+  - { qty: 1, unit: ea, item: onion, note: 'finely diced' }
+  - { qty: 1, unit: ea, item: carrot, note: 'finely diced' }
+  - { qty: 2, unit: ea, item: celery stalks, note: 'finely diced' }
   - { qty: 4, unit: tbsp, item: olive oil }
   - { qty: 250, unit: ml, item: oat cream }
   - { qty: 250, unit: ml, item: dry white wine }
-  - { qty: 400, unit: g, item: tinned tomatoes, note: "passed through a mouli" }
+  - { qty: 400, unit: g, item: tinned tomatoes, note: 'passed through a mouli' }
   - { qty: 500, unit: ml, item: mushroom stock }
   - { qty: 2, unit: tbsp, item: tomato paste }
-  - { qty: null, item: nutmeg, note: "a few gratings" }
+  - { qty: null, item: nutmeg, note: 'a few gratings' }
 tags: [pasta, italian, vegan, braise, sunday]
 license: CC-BY-SA-4.0
 ---

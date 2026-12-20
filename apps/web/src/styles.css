@@ -385,8 +385,7 @@ button:focus-visible {
 @media (max-width: 34rem) {
   .topbar {
     gap: min(0.75rem, 3vw);
-    padding-inline: max(0.75rem, env(safe-area-inset-left))
-      max(0.75rem, env(safe-area-inset-right));
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
   }
   .topbar .topbar-cta {
     padding-inline: 0.6rem;

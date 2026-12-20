@@ -1,4 +1,9 @@
-import { prefersFractions, type Frontmatter, type Ingredient, type RecipeDoc } from '@openskillet/format';
+import {
+  prefersFractions,
+  type Frontmatter,
+  type Ingredient,
+  type RecipeDoc,
+} from '@openskillet/format';
 
 /**
  * Scaling multiplies quantities and the yield count. Times are deliberately

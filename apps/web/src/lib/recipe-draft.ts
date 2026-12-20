@@ -1,6 +1,4 @@
-import {
-  deriveSteps,
-} from '@openskillet/core';
+import { deriveSteps } from '@openskillet/core';
 import {
   formatDuration,
   safeParseRecipe,

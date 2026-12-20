@@ -5,14 +5,14 @@ description: Napa cabbage kimchi with no fish sauce — kelp and doenjang carry 
 yield: { count: 2, unit: quart }
 time: { prep: 1h, active: 30m, total: 72h }
 ingredients:
-  - { qty: 2, unit: ea, item: napa cabbage, note: "about 2kg total" }
+  - { qty: 2, unit: ea, item: napa cabbage, note: 'about 2kg total' }
   - { qty: 150, unit: g, item: coarse sea salt }
   - { qty: 1, unit: ea, item: daikon radish, note: julienned }
   - { qty: 60, unit: g, item: gochugaru }
   - { qty: 6, unit: clove, item: garlic }
   - { qty: 20, unit: g, item: ginger }
   - { qty: 2, unit: tbsp, item: doenjang }
-  - { qty: 10, unit: g, item: dried kelp, note: "kombu, for the broth" }
+  - { qty: 10, unit: g, item: dried kelp, note: 'kombu, for the broth' }
   - { qty: 2, unit: tbsp, item: glutinous rice flour }
   - { qty: 1, unit: tbsp, item: soy sauce }
   - { qty: 4, unit: ea, item: spring onions }

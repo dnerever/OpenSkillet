@@ -32,7 +32,11 @@ export function upgradeRecipeFrontmatter(
   const sourceVersion =
     typeof record.schema === 'number' && Number.isInteger(record.schema) ? record.schema : -1;
   if (sourceVersion === -1) {
-    return { ok: false, message: 'A recipe must declare its integer `schema` version.', version: targetVersion };
+    return {
+      ok: false,
+      message: 'A recipe must declare its integer `schema` version.',
+      version: targetVersion,
+    };
   }
   if (sourceVersion === targetVersion) {
     return { ok: true, data: record, fromVersion: sourceVersion, toVersion: targetVersion };
@@ -59,10 +63,19 @@ export function upgradeRecipeText(
   targetVersion: number = SCHEMA_VERSION,
 ): UpgradeResult {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!match) return { ok: false, message: 'A recipe must start with a frontmatter block.', version: targetVersion };
+  if (!match)
+    return {
+      ok: false,
+      message: 'A recipe must start with a frontmatter block.',
+      version: targetVersion,
+    };
   const yamlDoc = parseDocument(match[1] ?? '');
   if (yamlDoc.errors.length > 0) {
-    return { ok: false, message: yamlDoc.errors[0]?.message ?? 'Invalid YAML.', version: targetVersion };
+    return {
+      ok: false,
+      message: yamlDoc.errors[0]?.message ?? 'Invalid YAML.',
+      version: targetVersion,
+    };
   }
   return upgradeRecipeFrontmatter(yamlDoc.toJS({ mapAsMap: false }), targetVersion);
 }

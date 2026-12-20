@@ -9,9 +9,7 @@ const conformanceDir = fileURLToPath(new URL('../conformance/', import.meta.url)
 describe('OpenRecipe conformance fixtures', () => {
   it('matches every valid fixture with its expected parsed output', async () => {
     const validDir = `${conformanceDir}valid`;
-    const fixtures = (await readdir(validDir))
-      .filter((name) => name.endsWith('.recipe.md'))
-      .sort();
+    const fixtures = (await readdir(validDir)).filter((name) => name.endsWith('.recipe.md')).sort();
 
     assert.notEqual(fixtures.length, 0);
     for (const fixture of fixtures) {
