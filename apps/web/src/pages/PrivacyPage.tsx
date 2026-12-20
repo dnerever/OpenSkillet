@@ -17,28 +17,30 @@ export function PrivacyPage() {
 
       <h2>What we collect</h2>
       <p>
-        Creating an account collects your email, a password (stored hashed, never in plain text), a
-        display name, and a handle. A bio and avatar are optional and yours to add. If you sign in
-        with GitHub instead, we receive your basic public profile from GitHub rather than collecting
-        a password.
+        Email accounts use your email, a password (stored hashed, never in plain text), a display
+        name, and a handle. Anonymous accounts need no email or name: they use a random login ID and
+        password, and the login ID is stored as a keyed verifier rather than in readable form. An
+        anonymous account has no recovery unless you add and verify an email in Settings. A bio and
+        avatar are optional. If you sign in with GitHub, we receive your basic public profile from
+        GitHub.
       </p>
       <p>
         Recipes, images, lists, proposals, comments, and stars are the content you choose to create.
-        Photos you upload have their EXIF metadata — including GPS location — stripped before
-        storage, on purpose: a recipe photo is usually taken in someone's kitchen.
+        Photos you upload have their EXIF metadata, including GPS location, stripped before storage,
+        on purpose: a recipe photo is usually taken in someone's kitchen.
       </p>
 
       <h2>What we don't collect</h2>
       <p>
         No advertising trackers, no third-party analytics cookies, no data sold to anyone. The only
-        cookie is the one that keeps you signed in — it's necessary for the app to function, not for
+        cookie is the one that keeps you signed in. It's necessary for the app to function, not for
         tracking, which is why there's no cookie-consent banner.
       </p>
 
       <h2>Who else sees it</h2>
       <p>
         A public recipe, profile, or list is visible to anyone, including search engines. A private
-        one is visible only to you — see the visibility rules in <Link to="/terms">the Terms</Link>{' '}
+        one is visible only to you. See the visibility rules in <Link to="/terms">the Terms</Link>{' '}
         for what that promise does and doesn't cover across forks.
       </p>
       <p>
@@ -53,10 +55,12 @@ export function PrivacyPage() {
 
       <h2>Third parties we rely on</h2>
       <p>
-        Resend delivers password-reset emails. Our hosting provider (Render) and database provider
-        (Neon) process data as part of running the service. Object storage for images is RustFS in
-        development and S3-compatible storage (such as R2) in production. None of these receive your
-        data for any purpose beyond operating OpenSkillet.
+        Resend delivers sign-up codes, email-change links, and password-reset emails when
+        configured. Password reset is only available after an account has a verified recovery email.
+        Our hosting provider (Render) and database provider (Neon) process data as part of running
+        the service. Object storage for images is RustFS in development and S3-compatible storage
+        (such as R2) in production. None of these receive your data for any purpose beyond operating
+        OpenSkillet.
       </p>
 
       <h2>How long we keep it</h2>
@@ -72,9 +76,9 @@ export function PrivacyPage() {
 
       <h2>Your choices</h2>
       <p>
-        You can edit your profile, change a recipe's visibility, or delete your account at any time
-        from <Link to="/settings">Settings</Link>. There's no separate opt-out to manage, because
-        there's no tracking to opt out of.
+        You can edit your profile, add or change a recovery email, change a recipe's visibility, or
+        delete your account at any time from <Link to="/settings">Settings</Link>. There's no
+        separate opt-out to manage, because there's no tracking to opt out of.
       </p>
     </section>
   );

@@ -3,7 +3,7 @@ import {
   type Frontmatter,
   type Ingredient,
   type RecipeDoc,
-} from '@openrecipe/core';
+} from '@openskillet/format';
 import { attributionFor } from './attribution.ts';
 import { parseIngredientLine, stripMarkdownLinks, stripMarkers } from './ingredients.ts';
 

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { describeChange } from './describe-change.ts';
 import { diffHunks, diffRecipes, diffText, hydration, scaleFactor, summarizeDiff } from './diff.ts';
-import { parseRecipe } from './parse.ts';
+import { parseRecipe } from '@openskillet/format';
 import { scaleRecipe } from './scale.ts';
-import { serializeRecipe } from './serialize.ts';
+import { serializeRecipe } from '@openskillet/format';
 import type { SemanticChange } from './diff.ts';
 
 const loaf = (overrides = '') =>

@@ -1,10 +1,5 @@
-import {
-  deriveSteps,
-  DEFAULT_CONTENT_LICENSE,
-  formatQuantity,
-  formatUnit,
-  licenseUrlFor,
-} from '@openrecipe/core';
+import { deriveSteps, formatQuantity, formatUnit } from '@openskillet/core';
+import { DEFAULT_CONTENT_LICENSE, licenseUrlFor } from '@openskillet/format';
 import type { Db } from './db/index.ts';
 import { env } from './env.ts';
 import type { Viewer } from './services/authorization.ts';

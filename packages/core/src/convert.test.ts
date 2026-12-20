@@ -7,7 +7,7 @@ import {
   detectSystem,
   roundQuantity,
 } from './convert.ts';
-import { parseRecipe } from './parse.ts';
+import { parseRecipe } from '@openskillet/format';
 
 describe('convertQuantity', () => {
   it('converts within a dimension', () => {

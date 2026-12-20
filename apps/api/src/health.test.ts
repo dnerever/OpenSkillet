@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { createApp } from './app.ts';
 import { sql } from './db/index.ts';
+import { mailConfigured, mailSenderMode } from './services/mailer.ts';
 
 describe('GET /health', () => {
   after(async () => {
@@ -16,10 +17,15 @@ describe('GET /health', () => {
       status: string;
       database: string;
       schemaVersion: number;
+      mail: { configured: boolean; senderMode: string };
     };
     assert.equal(body.status, 'ok');
     assert.equal(body.database, 'up');
     assert.equal(body.schemaVersion, 1);
+    assert.deepEqual(body.mail, {
+      configured: mailConfigured,
+      senderMode: mailSenderMode,
+    });
   });
 
   it('404s unknown routes as JSON', async () => {

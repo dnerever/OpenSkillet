@@ -1,4 +1,4 @@
-import type { Phase, RecipeDoc, Step } from './types.ts';
+import type { Phase, RecipeDoc, Step } from '@openskillet/format';
 
 /**
  * Steps are derived from the Markdown body, never authored as data. Cooks write

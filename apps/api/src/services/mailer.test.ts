@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { mailConfigured, sendPasswordResetEmail, sendVerificationCodeEmail } from './mailer.ts';
+import {
+  createMailDelivery,
+  getMailSenderMode,
+  mailConfigured,
+  sendPasswordResetEmail,
+  sendVerificationCodeEmail,
+} from './mailer.ts';
 
 describe('mailer', () => {
   it('logs the link instead of sending when RESEND_API_KEY is unset', async () => {
@@ -53,5 +59,46 @@ describe('mailer', () => {
       console.log = original;
     }
     assert.ok(logs.some((l) => l.includes('someone@example.test') && l.includes('123456')));
+  });
+
+  it('distinguishes an unconfigured transport and the Resend sandbox sender', () => {
+    assert.equal(getMailSenderMode(null), 'unconfigured');
+    assert.equal(getMailSenderMode('OpenSkillet <onboarding@resend.dev>'), 'sandbox');
+    assert.equal(getMailSenderMode('OpenSkillet <mail@example.test>'), 'custom');
+  });
+
+  it('captures failed provider delivery before rethrowing', async () => {
+    const captured: unknown[] = [];
+    const deliver = createMailDelivery(
+      {
+        emails: {
+          async send() {
+            return { error: { message: 'sender is not verified' } };
+          },
+        },
+      },
+      { from: 'OpenSkillet <mail@example.test>' },
+      (error) => captured.push(error),
+    );
+
+    const original = console.error;
+    console.error = () => {};
+    try {
+      await assert.rejects(
+        deliver(
+          {
+            to: 'someone@example.test',
+            subject: 'Test delivery',
+            html: '<p>test</p>',
+          },
+          'Test delivery',
+        ),
+        /Resend failed to send .*sender is not verified/,
+      );
+    } finally {
+      console.error = original;
+    }
+    assert.equal(captured.length, 1);
+    assert.match(String(captured[0]), /sender is not verified/);
   });
 });

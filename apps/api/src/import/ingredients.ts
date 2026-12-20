@@ -1,4 +1,4 @@
-import { normalizeUnit, unitSystem, type Ingredient } from '@openrecipe/core';
+import { normalizeUnit, unitSystem, type Ingredient } from '@openskillet/format';
 
 /**
  * One line of somebody's ingredient list, turned into an `Ingredient`.
@@ -41,7 +41,7 @@ const VULGAR: Record<string, string> = {
 /**
  * Unit spellings core's table does not carry, mapped to ones it does.
  *
- * These live here rather than in `packages/core/src/units.ts` because they are
+ * These live here rather than in `packages/format/src/units.ts` because they are
  * an artifact of hand-typed notes, not of the recipe format. Core stays the
  * canonical table; the importer does the guessing.
  */

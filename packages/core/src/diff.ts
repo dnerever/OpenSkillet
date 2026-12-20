@@ -1,7 +1,6 @@
 import { diffComm } from 'node-diff3';
 import { deriveSteps } from './steps.ts';
-import type { Ingredient, RecipeDoc, Times } from './types.ts';
-import { normalizeUnit } from './units.ts';
+import { normalizeUnit, type Ingredient, type RecipeDoc, type Times } from '@openskillet/format';
 
 /* ------------------------------------------------------------------ text -- */
 

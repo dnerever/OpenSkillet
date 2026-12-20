@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseRecipe } from './parse.ts';
+import { parseRecipe } from '@openskillet/format';
 import {
   formatQuantity,
   formatUnit,

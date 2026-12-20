@@ -1,4 +1,5 @@
-import { findTimers, type Phase } from '@openrecipe/core';
+import { findTimers } from '@openskillet/core';
+import type { Phase } from '@openskillet/format';
 
 export type TimelineSegment = {
   /** The section's name, or "Step 3" when the method has no sections. */

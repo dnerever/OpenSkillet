@@ -1,4 +1,4 @@
-import type { Frontmatter, MeasurementSystem } from '@openrecipe/core';
+import type { Frontmatter, MeasurementSystem } from '@openskillet/format';
 import { useEffect, useMemo, useState } from 'react';
 import { applyCookOptions, formatFactor, type CookOptions } from '../lib/cook-options.ts';
 import { pluralUnit } from '../lib/words.ts';
@@ -141,7 +141,7 @@ export function ScaleControl({
 
       {scaled && (
         <p className="scale-note muted">
-          {formatFactor(options.scale)} — times unchanged.{' '}
+          {formatFactor(options.scale)}, times unchanged.{' '}
           <button
             type="button"
             className="linkish"

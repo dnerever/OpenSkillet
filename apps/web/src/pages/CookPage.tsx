@@ -1,4 +1,4 @@
-import { detectSystem, formatQuantity, formatUnit, restateQuantity } from '@openrecipe/core';
+import { detectSystem, formatQuantity, formatUnit, restateQuantity } from '@openskillet/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -319,7 +319,7 @@ export function CookPage() {
                             <span>
                               {amountOf(ing) && `${amountOf(ing)} `}
                               {ing.item}
-                              {ing.note && <em> — {ing.note}</em>}
+                              {ing.note && <em>, {ing.note}</em>}
                               {inStep.has(i) && <span className="sr"> (this step)</span>}
                             </span>
                           </label>

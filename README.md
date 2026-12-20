@@ -1,6 +1,6 @@
 # OpenSkillet
 
-[![CI](https://github.com/dnerever/OpenRecipe/actions/workflows/ci.yml/badge.svg)](https://github.com/dnerever/OpenRecipe/actions/workflows/ci.yml)
+[![CI](https://github.com/dnerever/OpenSkillet/actions/workflows/ci.yml/badge.svg)](https://github.com/dnerever/OpenSkillet/actions/workflows/ci.yml)
 ![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 [![License: source-available](https://img.shields.io/badge/license-source--available-lightgrey)](LICENSE)
@@ -35,6 +35,9 @@ or [its history](https://openskillet.com/openrecipe-dev/tartine-country-loaf/his
   can download from `/raw` and keep. Ingredients are structured; the method is
   prose. Write one in a form or as the source, a tab apart, and unsaved work
   survives a closed tab.
+- **Import from a recipe URL.** Structured recipe data becomes an editable
+  draft with its source credited. Review it and confirm you have the right to
+  use it before saving; imports are never published automatically.
 - **Built for the kitchen.** Scale by yield or by one ingredient, switch metric
   and US units, and amounts written into the steps ("700g of the water") follow
   along. A timeline shows how the time splits across the sections. Cook step by
@@ -56,18 +59,22 @@ flowchart LR
   SPA["apps/web<br/>React + TanStack Router"] -->|"/api"| API["apps/api<br/>Hono on Node"]
   API --> PG[("Postgres<br/>Drizzle")]
   API --> S3[("S3-compatible<br/>object storage")]
-  CORE["packages/core<br/>pure recipe logic"] -.-> SPA
+  FMT["packages/format<br/>recipe document format"] -.-> SPA
+  FMT -.-> CORE["packages/core<br/>pure app logic"]
+  CORE -.-> SPA
   CORE -.-> API
 ```
 
 A few decisions that carry most of the weight — each is written up in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
 
-- **The merge engine is pure.** [`packages/core`](packages/core/src) — parse,
-  serialize, diff, three-way [merge](packages/core/src/merge.ts), merge-base
+- **The merge engine is pure.** [`packages/core`](packages/core/src) — diff,
+  three-way [merge](packages/core/src/merge.ts), merge-base
   [ancestry](packages/core/src/ancestry.ts), scaling, unit conversion — imports
   no database, network or filesystem, so it is tested exhaustively and shared
   by the API and the browser.
+- **The recipe format is separate.** [`packages/format`](packages/format)
+  defines the language-neutral document contract, parser and serializer.
 - **Versions are whole-document snapshots with parent pointers**, not a git
   object store. A merge records a second parent, so every later merge base can
   see through it.
@@ -93,7 +100,7 @@ React 19 · Vite · TanStack Router & Query · CodeMirror 6 · Sentry
 Requires **Node 24+** and **Docker**.
 
 ```bash
-git clone https://github.com/dnerever/OpenRecipe.git && cd OpenRecipe
+git clone https://github.com/dnerever/OpenSkillet.git && cd OpenSkillet
 cp .env.example .env
 npm install
 npm run db:up        # postgres + rustfs
@@ -109,15 +116,18 @@ live site links to above.
 
 ## Layout
 
-| Path                   | What                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `packages/core`        | **Pure** recipe-document logic: parse, serialize, hash, diff, merge, scale, convert. No I/O. |
-| `apps/api`             | Hono API on Node, Drizzle + Postgres.                                                        |
-| `apps/web`             | Vite + React SPA.                                                                            |
-| `docs/ARCHITECTURE.md` | Architecture decisions, data model, authorization rules and API surface.                     |
-| `docs/DEPLOY.md`       | Deploying: one Docker service on Render, Postgres on Neon.                                   |
+| Path                   | What                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `packages/core`        | **Pure** app feature logic: hash, diff, merge, scale, convert. No I/O.        |
+| `packages/format`      | Language-neutral recipe format, parser, JSON Schema and conformance fixtures. |
+| `packages/cli`         | Read-only `openrecipe` workspace CLI: fetch, lint and semantic diff.          |
+| `apps/api`             | Hono API on Node, Drizzle + Postgres.                                         |
+| `apps/web`             | Vite + React SPA.                                                             |
+| `docs/ARCHITECTURE.md` | Architecture decisions, data model, authorization rules and API surface.      |
+| `docs/DEPLOY.md`       | Deploying: one Docker service on Render, Postgres on Neon.                    |
 
-`packages/core` compiles to `dist/` and both apps import the built output —
+`packages/format` and `packages/core` compile to `dist/` and apps import their
+built outputs —
 Node's TypeScript type-stripping skips `node_modules`, and workspace packages
 resolve through symlinks there. `npm run dev` keeps `tsc -b --watch` running so
 `dist/` stays fresh.
@@ -141,7 +151,9 @@ resolve through symlinks there. `npm run dev` keeps `tsc -b --watch` running so
 | `npm run format`            | Prettier                                              |
 
 Local services: Postgres on `:5432`, RustFS on `:9000` (console `:9001`,
-user/password `openrecipe` / `openrecipe-dev-secret`). Image uploads need
+user/password `openrecipe` / `openrecipe-dev-secret`). These local identifiers
+remain stable so existing Docker volumes and RustFS data keep working. Image
+uploads need
 `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (`S3_REGION` is
 optional, defaulting to `auto`); without them everything else works and uploads
 answer 503.
@@ -158,8 +170,12 @@ Everything else is optional, and documented in [`.env.example`](.env.example):
 
 ## End-to-end tests
 
-`npm run test:e2e` drives the three flows `docs/ARCHITECTURE.md` §6 names in a real
-browser, against the production build served the way the container serves it.
+`npm run test:e2e` drives the three flows `docs/ARCHITECTURE.md` §6 names and
+checks the landing page, sign-in and sign-up forms, search, recipe editor and
+page, proposals, lists, grocery list, version history and diff, and mobile cook
+mode with axe's WCAG 2.0/2.1/2.2 A/AA rules, in a real browser against the
+production build served the way the container serves it. The accessibility
+checks also exercise both colour themes, reduced motion, and reflow at 200% zoom.
 Build and migrate first; on a machine with Chrome but no Playwright browsers,
 point it at Chrome:
 
@@ -167,6 +183,24 @@ point it at Chrome:
 npm run build && npm run db:migrate
 PLAYWRIGHT_CHANNEL=chrome npm run test:e2e
 ```
+
+## Read-only CLI
+
+The monorepo includes a private workspace CLI for public recipes; it does not
+require an account or token. Build it once, then invoke its workspace command:
+
+```bash
+npm run build -w @openskillet/cli
+npm exec --workspace=@openskillet/cli -- openrecipe get @openrecipe-dev/tartine-country-loaf
+npm exec --workspace=@openskillet/cli -- openrecipe lint ./recipe.md
+npm exec --workspace=@openskillet/cli -- openrecipe diff ./before.md ./after.md
+```
+
+`get` writes the raw Markdown to stdout. `lint` checks the recipe document
+against the reference format parser; `diff` reports semantic recipe changes.
+Set `OPENRECIPE_API_URL` to use another OpenSkillet API origin. Authenticated
+commands and publishing/installing a distributable package are not part of this
+first cut.
 
 ## Demo data
 

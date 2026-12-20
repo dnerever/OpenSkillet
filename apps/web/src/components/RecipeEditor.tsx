@@ -1,4 +1,5 @@
-import { countSteps, safeParseRecipe, type RecipeDoc } from '@openrecipe/core';
+import { countSteps } from '@openskillet/core';
+import { safeParseRecipe, type RecipeDoc } from '@openskillet/format';
 import { useEffect, useMemo, useState } from 'react';
 import type { RecipeIssueWire } from '../lib/api.ts';
 import {
@@ -14,7 +15,8 @@ import { SourceEditor } from './SourceEditor.tsx';
 import { STARTER_RECIPE } from '../lib/starter-recipe.ts';
 
 /** Remembered per browser: someone who prefers the source should not have to ask twice. */
-const PREFER_SOURCE = 'openrecipe:editor-source';
+const PREFER_SOURCE = 'openskillet:editor-source';
+const LEGACY_PREFER_SOURCE = 'openrecipe:editor-source';
 
 /**
  * The recipe text has one home — `value` — and two ways to edit it.
@@ -29,7 +31,7 @@ const PREFER_SOURCE = 'openrecipe:editor-source';
  * which `synced` detects: it is the last text this component either produced
  * or caught up with.
  *
- * Validation runs against `@openrecipe/core` directly: the same parser the
+ * Validation runs against `@openskillet/format` directly: the same parser the
  * server uses, so the browser cannot disagree with it. Passing `baseline` turns
  * on the source editor's change gutter — see SourceEditor.
  */
@@ -53,7 +55,7 @@ export function RecipeEditor({
   fresh?: boolean;
 }) {
   const parsed = useMemo(() => safeParseRecipe(value), [value]);
-  const [preferSource, setPreferSource] = useLocalFlag(PREFER_SOURCE);
+  const [preferSource, setPreferSource] = useLocalFlag(PREFER_SOURCE, false, LEGACY_PREFER_SOURCE);
   const [synced, setSynced] = useState(value);
   const [draft, setDraft] = useState<RecipeDraft | null>(() => draftFromSource(value));
 
@@ -119,7 +121,7 @@ export function RecipeEditor({
         <span className="hint">
           {mode === 'form'
             ? 'Prefer to type it out? Source is the same recipe as text.'
-            : 'YAML frontmatter, then Markdown — the same recipe the form edits.'}
+            : 'YAML frontmatter, then Markdown: the same recipe the form edits.'}
         </span>
       </div>
 
@@ -167,7 +169,7 @@ export function RecipeEditor({
             <p className="editor-status">
               {issues.length === 0 ? (
                 <span className="good">
-                  Valid — {stepCount(parsed.ok ? countSteps(parsed.doc) : 0)}
+                  Valid: {stepCount(parsed.ok ? countSteps(parsed.doc) : 0)}
                 </span>
               ) : (
                 <span className="bad">
@@ -205,7 +207,7 @@ function FormStatus({
   if (issues.length === 0) {
     return doc ? (
       <p className="editor-status form-status">
-        <span className="good">Ready — {stepCount(countSteps(doc))}</span>
+        <span className="good">Ready: {stepCount(countSteps(doc))}</span>
       </p>
     ) : null;
   }
@@ -236,7 +238,7 @@ function IssueList({ issues, plain = false }: { issues: RecipeIssueWire[]; plain
           {plain ? (
             <span className="loc">{fieldName(issue.path)}</span>
           ) : (
-            <span className="loc">{issue.line ? `line ${issue.line}` : '—'}</span>
+            <span className="loc">{issue.line ? `line ${issue.line}` : 'N/A'}</span>
           )}
           <span>
             {!plain && issue.path && <code>{issue.path}</code>} {issue.message}

@@ -1,4 +1,4 @@
-import { humanizeDuration } from '@openrecipe/core';
+import { humanizeDuration } from '@openskillet/format';
 import type { TimelineSegment } from '../lib/timeline.ts';
 
 const TINTS = ['#ffd98a', '#f6c7a6', '#bfe3b9', '#bcd9ef', '#e2cdf5', '#f8b7a9'];
@@ -44,7 +44,7 @@ export function RecipeTimeline({
               }}
             >
               <span className="timeline-title">{segment.title}</span>
-              <span className="timeline-time">{segment.times.join(' · ') || '—'}</span>
+              <span className="timeline-time">{segment.times.join(' · ') || 'N/A'}</span>
             </button>
           </li>
         ))}
