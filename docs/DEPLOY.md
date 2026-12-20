@@ -29,6 +29,8 @@ nothing next to the complexity it removes.
 
 **The database is deliberately not Render's.** Neon is independent of whoever
 runs the compute, so changing hosts never moves data. See *Moving hosts* below.
+Recovery procedures and the current backup-configuration gaps are documented
+in [Backup and recovery](./RECOVERY.md).
 
 ---
 
