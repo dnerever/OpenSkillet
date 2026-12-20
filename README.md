@@ -35,6 +35,9 @@ or [its history](https://openskillet.com/openrecipe-dev/tartine-country-loaf/his
   can download from `/raw` and keep. Ingredients are structured; the method is
   prose. Write one in a form or as the source, a tab apart, and unsaved work
   survives a closed tab.
+- **Import from a recipe URL.** Structured recipe data becomes an editable
+  draft with its source credited. Review it and confirm you have the right to
+  use it before saving; imports are never published automatically.
 - **Built for the kitchen.** Scale by yield or by one ingredient, switch metric
   and US units, and amounts written into the steps ("700g of the water") follow
   along. A timeline shows how the time splits across the sections. Cook step by
