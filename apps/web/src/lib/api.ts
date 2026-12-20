@@ -23,6 +23,10 @@ export type Health = {
   status: string;
   database: 'up' | 'down';
   schemaVersion: number;
+  mail: {
+    configured: boolean;
+    senderMode: 'unconfigured' | 'sandbox' | 'custom';
+  };
   auth: {
     emailPassword: boolean;
     github: boolean;
