@@ -371,7 +371,7 @@ function mountSpa(app: Hono<AppEnv>, dir: string) {
  * Plausible, Sentry's ingest, and Cloudflare's bot check.
  */
 function contentSecurityPolicy(indexHtml: string): string {
-  const hashes = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  const hashes = [...indexHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(
     ([, body]) =>
       `'sha256-${createHash('sha256')
         .update(body ?? '')
