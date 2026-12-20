@@ -1,4 +1,4 @@
-import { parseRecipe, serializeRecipe } from '@openskillet/core';
+import { parseRecipe, serializeRecipe } from '@openskillet/format';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ApiError, MAX_UPLOAD_BYTES, uploadImage } from '../lib/api.ts';

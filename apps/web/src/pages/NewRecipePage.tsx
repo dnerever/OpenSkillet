@@ -146,25 +146,39 @@ function WriteForm({ userId }: { userId: string }) {
   );
 }
 
-/**
- * The page is read once, server-side, when this submits — there is nothing
- * here to preview or edit first. Anything the conversion could not read
- * confidently (a missing quantity, say) still lands in the recipe, same as it
- * would from a hand-typed one; it's editable the moment the page opens.
- */
+/** Fetches a draft first; saving is a separate action after review. */
 function ImportForm() {
   const navigate = useNavigate();
   const [url, setUrl] = useState('');
+  const [content, setContent] = useState('');
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [hasImportRights, setHasImportRights] = useState(false);
   const [visibility, setVisibility] = useState<Visibility>('private');
+  const [serverIssues, setServerIssues] = useState<RecipeIssueWire[] | undefined>();
+  const allowLeave = useLeaveGuard(
+    content !== '',
+    'This imported recipe has not been saved. Leave anyway?',
+  );
 
-  const mutation = useMutation({
-    mutationFn: () => importRecipeFromUrl({ url: url.trim(), visibility }),
+  const importMutation = useMutation({
+    mutationFn: () => importRecipeFromUrl({ url: url.trim() }),
     onSuccess: (data) => {
+      setContent(data.content);
+      setWarnings(data.warnings);
+      setHasImportRights(false);
+      setServerIssues(undefined);
+    },
+  });
+  const saveMutation = useMutation({
+    mutationFn: () => createRecipe({ content, visibility }),
+    onSuccess: (data) => {
+      allowLeave();
       void navigate({
         to: '/$handle/$slug',
         params: { handle: data.recipe.owner.handle, slug: data.recipe.slug },
       });
     },
+    onError: (err) => setServerIssues(err instanceof ApiError ? err.issues : undefined),
   });
 
   return (
@@ -181,19 +195,69 @@ function ImportForm() {
         />
       </label>
 
-      <VisibilityFieldset value={visibility} onChange={setVisibility} />
-
       <div className="row">
         <button
           type="button"
-          onClick={() => mutation.mutate()}
-          disabled={mutation.isPending || url.trim() === ''}
+          onClick={() => importMutation.mutate()}
+          disabled={importMutation.isPending || url.trim() === ''}
         >
-          {mutation.isPending ? 'Importing…' : 'Import recipe'}
+          {importMutation.isPending ? 'Reading page…' : content ? 'Import again' : 'Read recipe'}
         </button>
       </div>
 
-      {mutation.isError && <p className="bad">{mutation.error.message}</p>}
+      {importMutation.isError && <p className="bad">{importMutation.error.message}</p>}
+
+      {content && (
+        <>
+          <aside className="panel" aria-label="Recipe import notice">
+            <p>
+              <strong>Review before saving.</strong> Importing does not grant permission to copy or
+              share someone else’s work. Only import this recipe if you have the right to do so.
+              Your draft will not be published automatically.
+            </p>
+            {warnings.length > 0 && <p className="hint">Please check: {warnings.join('; ')}.</p>}
+            <p className="muted">
+              Source:{' '}
+              <a href={url} rel="noreferrer noopener" target="_blank">
+                {url}
+              </a>
+            </p>
+          </aside>
+
+          <RecipeEditor value={content} onChange={setContent} serverIssues={serverIssues} />
+
+          <label>
+            <input
+              type="checkbox"
+              checked={hasImportRights}
+              onChange={(event) => setHasImportRights(event.target.checked)}
+            />{' '}
+            I have the right to import this recipe.
+          </label>
+
+          <VisibilityFieldset value={visibility} onChange={setVisibility} />
+          <div className="row">
+            <button
+              type="button"
+              onClick={() => saveMutation.mutate()}
+              disabled={!hasImportRights || saveMutation.isPending || content.trim() === ''}
+            >
+              {saveMutation.isPending
+                ? 'Saving…'
+                : visibility === 'public'
+                  ? 'Publish recipe'
+                  : 'Save privately'}
+            </button>
+          </div>
+
+          {saveMutation.isError && !serverIssues && (
+            <p className="bad">{saveMutation.error.message}</p>
+          )}
+          {serverIssues && (
+            <p className="bad">The server rejected this recipe. See the issues above.</p>
+          )}
+        </>
+      )}
     </div>
   );
 }

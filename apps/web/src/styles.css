@@ -86,6 +86,7 @@ body {
 main {
   flex: 1 0 auto;
   width: 100%;
+  min-width: 0;
   /* Focused after each navigation (see `useMainFocus`), which is not a place
      the reader chose, so it draws no ring. */
   outline: none;
@@ -272,6 +273,7 @@ button:focus-visible {
 }
 .topbar {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 1.25rem;
   padding: 0.9rem max(1.5rem, env(safe-area-inset-right)) 0.9rem
@@ -382,7 +384,16 @@ button:focus-visible {
    only if the gaps give a little; the bar must never be wider than the screen. */
 @media (max-width: 34rem) {
   .topbar {
-    gap: 0.75rem;
+    gap: min(0.75rem, 3vw);
+    padding-inline: max(0.75rem, env(safe-area-inset-left))
+      max(0.75rem, env(safe-area-inset-right));
+  }
+  .topbar .topbar-cta {
+    padding-inline: 0.6rem;
+    font-size: 0.85rem;
+  }
+  .account-handle {
+    max-width: min(7rem, 20vw);
   }
 }
 
@@ -425,6 +436,8 @@ a {
 }
 .site-footer {
   border-top: 1px solid var(--rule);
+  width: 100%;
+  min-width: 0;
   padding: 1.25rem max(1.5rem, env(safe-area-inset-right))
     calc(1.25rem + env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
@@ -465,6 +478,10 @@ a {
  */
 .theme-toggle {
   display: flex;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--rule);
@@ -873,6 +890,8 @@ a.button.secondary {
   .section-switch .button {
     display: flex;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     align-items: center;
     justify-content: center;
     min-height: 44px;
@@ -893,10 +912,16 @@ a.button.secondary {
     box-shadow: inset 0 -2px 0 var(--accent);
   }
   .section-switch .button {
-    flex: 0 0 auto;
-    padding: 0 1rem;
+    flex: 1;
+    padding: 0 0.5rem;
     color: var(--paper);
     background: var(--accent);
+  }
+  .cols > * {
+    min-width: 0;
+  }
+  .recipe-history .panel-head {
+    flex-wrap: wrap;
   }
   /* Clear of the bar the scroll is being driven by. */
   .cols > section {
@@ -1960,6 +1985,9 @@ button.star.on {
   border-radius: 14px;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
+.more:not([open]) > .more-menu {
+  display: none;
+}
 .more-menu button,
 .more-menu .button,
 .more-menu a.button {
@@ -2055,6 +2083,7 @@ button.star.on {
 .cook-head h1 {
   display: flex;
   flex: 1;
+  min-width: 0;
   align-items: baseline;
   justify-content: center;
   gap: 0;
@@ -2079,6 +2108,11 @@ button.star.on {
 @media (max-width: 42rem) {
   .cook-head h1 {
     font-size: 0.92rem;
+  }
+  .cook-head button {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    font-size: 0.72rem;
   }
 }
 .cook-progress {
@@ -3524,6 +3558,8 @@ main:has(.recipe-page) {
   margin-bottom: 0;
 }
 .recipe-panel h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(2.1rem, 3.8vw, 3.3rem);
 }
 .recipe-panel .lede {
@@ -3780,6 +3816,159 @@ main:has(.recipe-page) {
   color: #1a1714;
   text-align: left;
   overflow: hidden;
+}
+
+/* --- private grocery list --- */
+.grocery-page > h1,
+.grocery-heading h1 {
+  margin-bottom: 0.75rem;
+}
+.grocery-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.grocery-heading .eyebrow {
+  margin-bottom: 0.35rem;
+}
+.grocery-add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.7fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  margin: 1.5rem 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+.grocery-add-form > button {
+  justify-self: start;
+  align-self: end;
+}
+.grocery-measure-fields {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.7fr) minmax(6rem, 1fr);
+  gap: 0.6rem;
+}
+.grocery-measure-fields input {
+  width: 100%;
+}
+.grocery-items {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+.grocery-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.grocery-item-main {
+  display: grid;
+  min-width: 8rem;
+}
+.grocery-completion {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.grocery-completion input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+.grocery-item.is-completed .grocery-completion strong {
+  text-decoration: line-through;
+  color: var(--ink-2);
+}
+.grocery-completed-label {
+  width: fit-content;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.grocery-completed-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.grocery-completed-heading h2 {
+  margin: 0;
+}
+.grocery-note {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.grocery-item-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.45rem;
+}
+.grocery-amount {
+  display: flex;
+  gap: 0.35rem;
+}
+.grocery-amount label {
+  width: 5.2rem;
+}
+.grocery-amount label + label {
+  width: 5.8rem;
+}
+.grocery-amount input {
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+}
+.grocery-remove {
+  color: var(--bad);
+}
+.grocery-empty {
+  padding: 1.5rem;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-card);
+}
+.grocery-empty h2 {
+  margin-bottom: 0.35rem;
+}
+.grocery-empty p {
+  margin: 0;
+}
+.grocery-recipe-action {
+  margin: 1rem 0;
+}
+@media (max-width: 42rem) {
+  .grocery-add-form {
+    grid-template-columns: 1fr;
+    padding: 0.85rem;
+  }
+  .grocery-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .grocery-item-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .grocery-completed-heading {
+    align-items: flex-start;
+  }
+  .grocery-amount label {
+    width: min(28vw, 6rem);
+  }
+  .grocery-amount label + label {
+    width: min(32vw, 7rem);
+  }
 }
 .timeline-title,
 .timeline-time {

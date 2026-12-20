@@ -1,4 +1,5 @@
-import type { Frontmatter, LineChange, Phase, SemanticChange } from '@openskillet/core';
+import type { Frontmatter, Phase } from '@openskillet/format';
+import type { LineChange, SemanticChange, ShoppingAmount } from '@openskillet/core';
 
 export type PublicUser = {
   id: string;
@@ -17,6 +18,10 @@ export type Health = {
   status: string;
   database: 'up' | 'down';
   schemaVersion: number;
+  mail: {
+    configured: boolean;
+    senderMode: 'unconfigured' | 'sandbox' | 'custom';
+  };
   auth: {
     emailPassword: boolean;
     github: boolean;
@@ -192,14 +197,13 @@ export const createRecipe = (input: { content: string; slug?: string; visibility
   request<RecipeResponse>('/api/recipes', { method: 'POST', body: JSON.stringify(input) });
 
 /**
- * Reads `schema.org/Recipe` data off the page at `url` and publishes it under
- * the caller's own account — private by default, since it is someone else's
- * page. `warnings` calls out anything the conversion could not read with
- * confidence (an ingredient line with no quantity, say), worth a glance before
- * trusting the result.
+ * Reads `schema.org/Recipe` data off the page at `url` and converts it to an
+ * editable draft. Saving remains a separate, explicit action after review.
  */
-export const importRecipeFromUrl = (input: { url: string; visibility?: Visibility }) =>
-  request<RecipeResponse & { warnings: string[] }>('/api/recipes/import', {
+export type RecipeImportPreview = { content: string; title: string; warnings: string[] };
+
+export const importRecipeFromUrl = (input: { url: string }) =>
+  request<RecipeImportPreview>('/api/recipes/import', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -527,6 +531,65 @@ export type ListResponse = ListSummary & {
   recipes: ListItem[];
   collaborators: ListCollaborator[];
 };
+
+export type GroceryItem = {
+  id: string;
+  item: string;
+  amounts: ShoppingAmount[];
+  unmeasured: boolean;
+  unmeasuredNote?: string;
+  notes: string[];
+  completed: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GroceryList = { id: string; updatedAt: string; items: GroceryItem[] };
+
+export const fetchGroceryList = () => request<GroceryList>('/api/me/grocery-list');
+
+export const addGroceryItem = (
+  item: Omit<GroceryItem, 'id' | 'createdAt' | 'updatedAt' | 'completed'>,
+) =>
+  request<GroceryItem>('/api/me/grocery-list/items', {
+    method: 'POST',
+    body: JSON.stringify(item),
+  });
+
+export const updateGroceryItem = (
+  id: string,
+  input: {
+    amounts?: ShoppingAmount[];
+    unmeasured?: boolean;
+    unmeasuredNote?: string | null;
+    completed?: boolean;
+  },
+) =>
+  request<GroceryItem>(`/api/me/grocery-list/items/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+
+export const removeGroceryItem = (id: string) =>
+  request<{ removed: true; id: string }>(`/api/me/grocery-list/items/${id}`, {
+    method: 'DELETE',
+  });
+
+export const clearCompletedGroceryItems = () =>
+  request<{ removed: number }>('/api/me/grocery-list/completed', { method: 'DELETE' });
+
+export const addRecipeIngredients = (
+  handle: string,
+  slug: string,
+  options: { scale: number; units: 'metric' | 'us' },
+) =>
+  request<{ added: boolean; alreadyAdded: boolean; items: GroceryItem[] }>(
+    `/api/me/grocery-list/recipes/${handle}/${slug}/ingredients`,
+    {
+      method: 'POST',
+      body: JSON.stringify(options),
+    },
+  );
 
 /** A row in the add-to-list picker: a list, plus whether it already holds this recipe. */
 export type PickerList = ListSummary & { contains: boolean };

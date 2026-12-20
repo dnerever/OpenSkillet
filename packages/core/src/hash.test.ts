@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { hashContent, hashRecipe } from './hash.ts';
-import { parseRecipe } from './parse.ts';
-import { serializeRecipe } from './serialize.ts';
+import { parseRecipe, serializeRecipe } from '@openskillet/format';
 
 const source = `---
 schema: 1

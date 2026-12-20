@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { mergeDocuments, parseRecipe, serializeRecipe } from '@openskillet/core';
+import { mergeDocuments } from '@openskillet/core';
+import { parseRecipe, serializeRecipe } from '@openskillet/format';
 
 /**
  * The demo data, as data.

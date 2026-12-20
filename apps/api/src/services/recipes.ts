@@ -5,11 +5,9 @@ import {
   diffRecipes,
   hashContent,
   isHeadline,
-  parseRecipe,
-  serializeRecipe,
   summarizeDiff,
-  type RecipeDoc,
 } from '@openskillet/core';
+import { parseRecipe, serializeRecipe, type RecipeDoc } from '@openskillet/format';
 import { and, desc, eq, inArray, lt, or, sql as raw } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import {
