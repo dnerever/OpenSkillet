@@ -9,13 +9,13 @@ ingredients:
   - { qty: 125, unit: g, item: cold vegan butter, group: Pastry, note: cubed }
   - { qty: 80, unit: g, item: icing sugar, group: Pastry }
   - { qty: 3, unit: tbsp, item: ice water, group: Pastry }
-  - { qty: 200, unit: ml, item: lemon juice, group: Filling, note: "about 6 lemons" }
+  - { qty: 200, unit: ml, item: lemon juice, group: Filling, note: 'about 6 lemons' }
   - { qty: 2, unit: ea, item: lemon zest, group: Filling }
   - { qty: 200, unit: g, item: caster sugar, group: Filling }
   - { qty: 400, unit: ml, item: coconut cream, group: Filling }
   - { qty: 45, unit: g, item: cornflour, group: Filling }
   - { qty: 2, unit: tbsp, item: aquafaba, group: Filling }
-  - { qty: null, item: turmeric, group: Filling, note: "a pinch, for colour" }
+  - { qty: null, item: turmeric, group: Filling, note: 'a pinch, for colour' }
 equipment: [tart tin, baking beans]
 tags: [dessert, pastry, vegan]
 ---

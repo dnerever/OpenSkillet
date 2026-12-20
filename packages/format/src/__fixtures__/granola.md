@@ -6,7 +6,7 @@ yield: { count: 900, unit: g }
 time: { prep: 10m, cook: 45m, total: 1h30m }
 ingredients:
   - { qty: 400, unit: g, item: rolled oats }
-  - { qty: 150, unit: g, item: pecans, note: "roughly chopped" }
+  - { qty: 150, unit: g, item: pecans, note: 'roughly chopped' }
   - { qty: 100, unit: g, item: pumpkin seeds }
   - { qty: 120, unit: ml, item: olive oil }
   - { qty: 150, unit: g, item: maple syrup }

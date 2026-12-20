@@ -11,7 +11,7 @@ ingredients:
   - { qty: 2, unit: tbsp, item: white miso }
   - { qty: 150, unit: g, item: silken tofu, note: cubed }
   - { qty: 2, unit: g, item: dried wakame }
-  - { qty: 1, unit: ea, item: spring onion, note: "sliced thin" }
+  - { qty: 1, unit: ea, item: spring onion, note: 'sliced thin' }
 tags: [soup, japanese, vegan, quick]
 ---
 

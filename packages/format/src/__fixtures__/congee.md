@@ -7,14 +7,14 @@ time: { prep: 15m, cook: 1h30m, total: 2h }
 ingredients:
   - { qty: 150, unit: g, item: jasmine rice }
   - { qty: 2.5, unit: l, item: mushroom stock }
-  - { qty: 60, unit: g, item: dried shiitake, note: "soaked and sliced" }
-  - { qty: 200, unit: g, item: firm tofu, note: "cut into batons" }
+  - { qty: 60, unit: g, item: dried shiitake, note: 'soaked and sliced' }
+  - { qty: 200, unit: g, item: firm tofu, note: 'cut into batons' }
   - { qty: 30, unit: g, item: ginger, note: julienned }
   - { qty: 2, unit: ea, item: spring onions }
   - { qty: 2, unit: tbsp, item: soy sauce }
   - { qty: 1, unit: tsp, item: sesame oil }
   - { qty: null, item: white pepper, note: to taste }
-  - { qty: null, item: chilli oil, note: "to finish, optional" }
+  - { qty: null, item: chilli oil, note: 'to finish, optional' }
 tags: [rice, chinese, vegan, comfort]
 ---
 

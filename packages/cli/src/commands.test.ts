@@ -9,7 +9,8 @@ function createIO(files: Record<string, string> = {}) {
     stdout: (text) => (output.stdout += text),
     stderr: (text) => (output.stderr += text),
     fetch: async (input) => {
-      output.fetchedUrl = String(input);
+      output.fetchedUrl =
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       return new Response('---\nschema: 1\ntitle: Retrieved\ningredients: []\n---\n');
     },
     readFile: async (path) => {
