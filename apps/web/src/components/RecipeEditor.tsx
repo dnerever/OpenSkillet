@@ -1,4 +1,5 @@
-import { countSteps, safeParseRecipe, type RecipeDoc } from '@openskillet/core';
+import { countSteps } from '@openskillet/core';
+import { safeParseRecipe, type RecipeDoc } from '@openskillet/format';
 import { useEffect, useMemo, useState } from 'react';
 import type { RecipeIssueWire } from '../lib/api.ts';
 import {
@@ -30,7 +31,7 @@ const LEGACY_PREFER_SOURCE = 'openrecipe:editor-source';
  * which `synced` detects: it is the last text this component either produced
  * or caught up with.
  *
- * Validation runs against `@openskillet/core` directly: the same parser the
+ * Validation runs against `@openskillet/format` directly: the same parser the
  * server uses, so the browser cannot disagree with it. Passing `baseline` turns
  * on the source editor's change gutter — see SourceEditor.
  */

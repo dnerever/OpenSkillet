@@ -6,7 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RecipeParseError, SCHEMA_VERSION } from '@openskillet/core';
+import { RecipeParseError, SCHEMA_VERSION } from '@openskillet/format';
 import { ZodError } from 'zod';
 import { auth } from './auth.ts';
 import { db, sql as rawSql } from './db/index.ts';

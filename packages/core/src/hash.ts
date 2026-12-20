@@ -1,5 +1,4 @@
-import { serializeRecipe } from './serialize.ts';
-import type { RecipeDoc } from './types.ts';
+import { serializeRecipe, type RecipeDoc } from '@openskillet/format';
 
 /**
  * Content hash over the *normalized* document, which is what makes the no-op

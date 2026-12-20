@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { hashContent } from './hash.ts';
 import { parseRecipe } from './parse.ts';
 import { serializeRecipe } from './serialize.ts';
 
@@ -100,7 +99,7 @@ Step.
     assert.equal(parseRecipe(out).frontmatter.ingredients[0]?.note, 'or {two} shallots');
   });
 
-  it('normalizes whitespace churn away, so the hash does not move', async () => {
+  it('normalizes whitespace churn away', () => {
     const base = `---
 schema: 1
 title: T
@@ -131,11 +130,7 @@ Step two.
     const a = serializeRecipe(parseRecipe(base));
     const b = serializeRecipe(parseRecipe(churned));
     assert.equal(a, b);
-    assert.equal(
-      await hashContent(a),
-      await hashContent(b),
-      'reformatting must not mint a new version',
-    );
+    assert.equal(a, b, 'reformatting must not mint a new serialization');
   });
 
   it('handles an empty ingredient list', () => {

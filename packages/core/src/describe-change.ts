@@ -1,7 +1,7 @@
 import type { SemanticChange } from './diff.ts';
-import { humanizeDuration } from './duration.ts';
+import { humanizeDuration } from '@openskillet/format';
 import { formatQuantity } from './scale.ts';
-import type { Ingredient } from './types.ts';
+import type { Ingredient } from '@openskillet/format';
 
 /**
  * One line of English per change.

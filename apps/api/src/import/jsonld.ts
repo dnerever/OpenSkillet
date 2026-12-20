@@ -3,7 +3,7 @@ import {
   type Frontmatter,
   type Ingredient,
   type RecipeDoc,
-} from '@openskillet/core';
+} from '@openskillet/format';
 import { attributionFor } from './attribution.ts';
 import { parseIngredientLine } from './ingredients.ts';
 

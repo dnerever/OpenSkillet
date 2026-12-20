@@ -24,6 +24,7 @@
     "@aws-sdk/client-s3": "^3.1156.0",
     "@hono/node-server": "^2.1.5",
     "@openskillet/core": "*",
+    "@openskillet/format": "*",
     "@sentry/node": "^11.9.0",
     "better-auth": "^1.7.13",
     "drizzle-orm": "^0.45.4",

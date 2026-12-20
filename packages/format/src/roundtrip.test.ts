@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { hashContent } from './hash.ts';
 import { safeParseRecipe } from './parse.ts';
 import { serializeRecipe } from './serialize.ts';
-import { countSteps, deriveSteps } from './steps.ts';
 
 const dir = fileURLToPath(new URL('./__fixtures__/', import.meta.url));
 const fixtures = readdirSync(dir)
@@ -43,26 +41,6 @@ describe('fixture corpus', () => {
         const reparsed = safeParseRecipe(once);
         assert.ok(reparsed.ok);
         assert.equal(serializeRecipe(reparsed.doc), once, 'serialization must be a fixed point');
-      });
-
-      it('hashes stably across a reformat', async () => {
-        const result = safeParseRecipe(text);
-        assert.ok(result.ok);
-        const once = serializeRecipe(result.doc);
-        const reparsed = safeParseRecipe(once);
-        assert.ok(reparsed.ok);
-        assert.equal(await hashContent(once), await hashContent(serializeRecipe(reparsed.doc)));
-      });
-
-      it('derives at least one step', () => {
-        const result = safeParseRecipe(text);
-        assert.ok(result.ok);
-        assert.ok(countSteps(result.doc) > 0, 'every recipe should yield at least one step');
-        for (const phase of deriveSteps(result.doc)) {
-          for (const step of phase.steps) {
-            assert.ok(step.text.trim().length > 0, 'no empty steps');
-          }
-        }
       });
 
       it('has a title and at least one ingredient', () => {

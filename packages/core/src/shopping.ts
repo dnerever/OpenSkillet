@@ -1,13 +1,13 @@
 import { expressBaseAmount } from './convert.ts';
 import { formatQuantity, formatUnit } from './scale.ts';
-import type { Frontmatter, Ingredient } from './types.ts';
+import type { Frontmatter, Ingredient } from '@openskillet/format';
 import {
   normalizeUnit,
   unitBase,
   unitRegion,
   unitSystem,
   type MeasurementSystem,
-} from './units.ts';
+} from '@openskillet/format';
 
 /**
  * A shopping list is the ingredient list with the recipe taken out of it: the

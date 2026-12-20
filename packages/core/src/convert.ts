@@ -1,4 +1,4 @@
-import type { Frontmatter, Ingredient, RecipeDoc } from './types.ts';
+import type { Frontmatter, Ingredient, RecipeDoc } from '@openskillet/format';
 import {
   normalizeUnit,
   prefersFractions,
@@ -6,7 +6,7 @@ import {
   unitRegion,
   unitSystem,
   type MeasurementSystem,
-} from './units.ts';
+} from '@openskillet/format';
 
 /**
  * Unit conversion is a *display* transform, never a stored one. The document
