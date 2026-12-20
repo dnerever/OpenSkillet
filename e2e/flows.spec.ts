@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { checkAccessibility } from './accessibility.ts';
 
 /**
  * The three flows docs/ARCHITECTURE.md §6 names — sign up → create → view, fork →
@@ -210,6 +211,7 @@ test('propose a change, and the owner merges it', async ({ browser }) => {
   await page.getByRole('button', { name: 'Open proposal' }).click();
   await expect(page).toHaveURL(new RegExp(`${source}/proposals/\\d+$`));
   const proposal = new URL(page.url()).pathname;
+  await checkAccessibility(page, 'Proposal detail page');
 
   // Only the owner may merge, so the proposer is not offered the button.
   await expect(page.getByRole('button', { name: 'Merge proposal' })).toHaveCount(0);
