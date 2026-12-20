@@ -19,7 +19,8 @@ import { groceryRoutes } from './routes/grocery.ts';
 import { mediaRoutes } from './routes/media.ts';
 import { meRoutes } from './routes/me.ts';
 import { proposalRoutes } from './routes/proposals.ts';
-import { recipeRoutes, userRoutes } from './routes/recipes.ts';
+import { createRecipeImportRoutes, recipeRoutes, userRoutes } from './routes/recipes.ts';
+import type { ImportNetwork } from './import/fetch-recipe.ts';
 import { feedbackRoutes } from './routes/feedback.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { ImportUrlError, NotARecipeError } from './import/fetch-recipe.ts';
@@ -40,7 +41,7 @@ import { NoChangesError, RecipeHasDescendantsError } from './services/recipes.ts
  * The app is built separately from the server so tests can call it directly
  * with `app.request(...)` — no port, no sockets.
  */
-export function createApp() {
+export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
   const app = new Hono<AppEnv>();
   const api = new Hono<AppEnv>();
 
@@ -138,6 +139,7 @@ export function createApp() {
   api.route('/', groceryRoutes);
   api.route('/', reportRoutes);
   api.route('/', feedbackRoutes);
+  api.route('/', createRecipeImportRoutes(options.importNetwork));
   api.route('/', recipeRoutes);
   api.route('/', userRoutes);
 

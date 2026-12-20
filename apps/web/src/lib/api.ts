@@ -197,14 +197,13 @@ export const createRecipe = (input: { content: string; slug?: string; visibility
   request<RecipeResponse>('/api/recipes', { method: 'POST', body: JSON.stringify(input) });
 
 /**
- * Reads `schema.org/Recipe` data off the page at `url` and publishes it under
- * the caller's own account — private by default, since it is someone else's
- * page. `warnings` calls out anything the conversion could not read with
- * confidence (an ingredient line with no quantity, say), worth a glance before
- * trusting the result.
+ * Reads `schema.org/Recipe` data off the page at `url` and converts it to an
+ * editable draft. Saving remains a separate, explicit action after review.
  */
-export const importRecipeFromUrl = (input: { url: string; visibility?: Visibility }) =>
-  request<RecipeResponse & { warnings: string[] }>('/api/recipes/import', {
+export type RecipeImportPreview = { content: string; title: string; warnings: string[] };
+
+export const importRecipeFromUrl = (input: { url: string }) =>
+  request<RecipeImportPreview>('/api/recipes/import', {
     method: 'POST',
     body: JSON.stringify(input),
   });

@@ -323,7 +323,7 @@ GET    /users/:handle
 GET    /users/:handle/recipes
 
 POST   /recipes                                 { slug, content, message } → recipe + root version
-POST   /recipes/import                          { url, visibility? } → fetch schema.org/Recipe JSON-LD, create
+POST   /recipes/import                          { url } → schema.org/Recipe JSON-LD draft for review (does not save)
 GET    /recipes/:owner/:slug                    head version, parsed doc, fork/star counts
 PUT    /recipes/:owner/:slug                    { content, message } → new version, advance head
 DELETE /recipes/:owner/:slug                    409 `has_descendants` once anyone has forked it
@@ -370,6 +370,14 @@ GET    /search?q=&tag=&sort=
 DELETE /media/:id                               the row, then both objects
 GET    /recipes/:owner/:slug/raw                text/markdown — the archive promise
 ```
+
+URL import is an authenticated, rate-limited preview. The server follows at
+most five HTTP(S) redirects, resolves and pins each connection to a public
+address, rejects private/loopback/link-local targets, and caps the response at
+2 MiB and 20 seconds. The browser receives a draft only; it shows a licensing
+notice and requires the cook to review and explicitly save the recipe. Source
+URL and available author/publication attribution stay in the document and are
+shown on the saved recipe.
 
 `/raw` matters: it's the guarantee that every recipe is retrievable as a plain portable file.
 
