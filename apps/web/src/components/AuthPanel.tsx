@@ -155,7 +155,11 @@ function AuthForms({
           </button>
 
           <div ref={bot.slot} className="bot-check" />
-          {error && <p className="bad">{error}</p>}
+          {error && (
+            <p className="bad" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="row">
             <button type="submit" disabled={busy}>
@@ -311,7 +315,11 @@ function SignUpFlow({
             required
           />
         </label>
-        {error && <p className="bad">{error}</p>}
+        {error && (
+          <p className="bad" role="alert">
+            {error}
+          </p>
+        )}
         <div className="row">
           <button type="submit" disabled={busy}>
             {busy ? 'Working…' : 'Create account'}
@@ -338,7 +346,11 @@ function SignUpFlow({
           />
         </label>
         <div ref={bot.slot} className="bot-check" />
-        {error && <p className="bad">{error}</p>}
+        {error && (
+          <p className="bad" role="alert">
+            {error}
+          </p>
+        )}
         <div className="row">
           <button type="submit" disabled={busy}>
             {busy ? 'Checking…' : 'Verify'}
@@ -396,7 +408,11 @@ function SignUpFlow({
         />
       </label>
 
-      {error && <p className="bad">{error}</p>}
+      {error && (
+        <p className="bad" role="alert">
+          {error}
+        </p>
+      )}
 
       <p className="hint">
         By creating an account, you agree to the <Link to="/terms">Terms</Link> and{' '}
@@ -496,7 +512,11 @@ function ForgotPasswordForm({
         </label>
 
         <div ref={bot.slot} className="bot-check" />
-        {error && <p className="bad">{error}</p>}
+        {error && (
+          <p className="bad" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="row">
           <button type="submit" disabled={busy}>

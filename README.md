@@ -161,10 +161,13 @@ Everything else is optional, and documented in [`.env.example`](.env.example):
 ## End-to-end tests
 
 `npm run test:e2e` drives the three flows `docs/ARCHITECTURE.md` §6 names and
-checks the landing page, sign-in form, recipe editor, recipe page and mobile cook
+checks the landing page, sign-in and sign-up forms, search, recipe editor and
+page, proposals, lists, grocery list, version history and diff, and mobile cook
 mode with axe's WCAG 2.0/2.1/2.2 A/AA rules, in a real browser against the
-production build served the way the container serves it. Build and migrate
-first; on a machine with Chrome but no Playwright browsers, point it at Chrome:
+production build served the way the container serves it. The accessibility
+checks also exercise both colour themes, reduced motion, and reflow at 200% zoom.
+Build and migrate first; on a machine with Chrome but no Playwright browsers,
+point it at Chrome:
 
 ```bash
 npm run build && npm run db:migrate
