@@ -167,22 +167,30 @@ const ENTITIES: Record<string, string> = {
  * plain read would leave as `&amp;`.
  */
 export function plainText(input: string): string {
-  return input
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<\/(p|div|li)>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&([a-z]+|#x?[0-9a-f]+);/gi, (whole, name: string) => {
-      const key = name.toLowerCase();
-      if (ENTITIES[key]) return ENTITIES[key];
-      const num = /^#x/i.test(name)
-        ? parseInt(name.slice(2), 16)
-        : /^#/.test(name)
-          ? parseInt(name.slice(1), 10)
-          : NaN;
-      return Number.isFinite(num) ? String.fromCodePoint(num) : whole;
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
+  let current = input;
+  let next: string;
+
+  do {
+    next = current
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<\/(p|div|li)>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&([a-z]+|#x?[0-9a-f]+);/gi, (whole, name: string) => {
+        const key = name.toLowerCase();
+        if (ENTITIES[key]) return ENTITIES[key];
+        const num = /^#x/i.test(name)
+          ? parseInt(name.slice(2), 16)
+          : /^#/.test(name)
+            ? parseInt(name.slice(1), 10)
+            : NaN;
+        return Number.isFinite(num) ? String.fromCodePoint(num) : whole;
+      });
+
+    if (next === current) break;
+    current = next;
+  } while (true);
+
+  return next.replace(/\s+/g, ' ').trim();
 }
 
 /**
