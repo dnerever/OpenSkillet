@@ -144,6 +144,68 @@ describe('grocery list', () => {
     );
   });
 
+  it('persists completion and clears only completed items for the owner', async () => {
+    const addItem = async (item: string) => {
+      const response = await app.request('/api/me/grocery-list/items', {
+        method: 'POST',
+        headers: json(owner),
+        body: JSON.stringify({ item, amounts: [], unmeasured: false, notes: [] }),
+      });
+      assert.equal(response.status, 201, await response.clone().text());
+      return (await response.json()) as { id: string; completed: boolean };
+    };
+    const completed = await addItem('apples');
+    const active = await addItem('pears');
+
+    const marked = await app.request(`/api/me/grocery-list/items/${completed.id}`, {
+      method: 'PATCH',
+      headers: json(owner),
+      body: JSON.stringify({ completed: true }),
+    });
+    assert.equal(marked.status, 200);
+    assert.equal(((await marked.json()) as { completed: boolean }).completed, true);
+
+    const persisted = (await (
+      await app.request('/api/me/grocery-list', { headers: auth(owner) })
+    ).json()) as { items: { id: string; completed: boolean }[] };
+    assert.equal(persisted.items.find((item) => item.id === completed.id)?.completed, true);
+    assert.equal(persisted.items.find((item) => item.id === active.id)?.completed, false);
+
+    const unmarked = await app.request(`/api/me/grocery-list/items/${completed.id}`, {
+      method: 'PATCH',
+      headers: json(owner),
+      body: JSON.stringify({ completed: false }),
+    });
+    assert.equal(unmarked.status, 200);
+    assert.equal(((await unmarked.json()) as { completed: boolean }).completed, false);
+
+    const strangerClear = await app.request('/api/me/grocery-list/completed', {
+      method: 'DELETE',
+      headers: auth(stranger),
+    });
+    assert.equal(strangerClear.status, 200);
+    assert.equal(((await strangerClear.json()) as { removed: number }).removed, 0);
+
+    await app.request(`/api/me/grocery-list/items/${completed.id}`, {
+      method: 'PATCH',
+      headers: json(owner),
+      body: JSON.stringify({ completed: true }),
+    });
+    const cleared = await app.request('/api/me/grocery-list/completed', {
+      method: 'DELETE',
+      headers: auth(owner),
+    });
+    assert.equal(cleared.status, 200);
+    assert.equal(((await cleared.json()) as { removed: number }).removed, 1);
+    const remaining = (await (
+      await app.request('/api/me/grocery-list', { headers: auth(owner) })
+    ).json()) as { items: { id: string }[] };
+    assert.deepEqual(
+      remaining.items.map((item) => item.id),
+      [active.id],
+    );
+  });
+
   it('imports authorized recipe ingredients once per version and retains merged amounts and notes', async () => {
     const slug = `transfer-${run}`;
     await createRecipe(owner, slug, 'public');

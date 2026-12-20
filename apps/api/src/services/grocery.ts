@@ -24,6 +24,8 @@ export type GroceryItemInput = Omit<ShoppingItem, 'item' | 'unmeasuredNote'> & {
   unmeasuredNote?: string | null;
 };
 
+type GroceryItemUpdateInput = Partial<GroceryItemInput> & { completed?: boolean };
+
 async function getOrCreateList(db: Db, ownerId: string) {
   await db.insert(groceryLists).values({ ownerId }).onConflictDoNothing();
   const [list] = await db
@@ -102,7 +104,7 @@ export async function updateGroceryItem(
   db: Db,
   actor: User,
   itemId: string,
-  input: Partial<GroceryItemInput>,
+  input: GroceryItemUpdateInput,
 ) {
   const list = await getOrCreateList(db, actor.id);
   const patch: Partial<typeof groceryItems.$inferInsert> = { updatedAt: new Date() };
@@ -110,6 +112,7 @@ export async function updateGroceryItem(
   if (input.unmeasured !== undefined) patch.unmeasured = input.unmeasured;
   if (input.unmeasuredNote !== undefined) patch.unmeasuredNote = input.unmeasuredNote || null;
   if (input.notes !== undefined) patch.notes = input.notes;
+  if (input.completed !== undefined) patch.completed = input.completed;
 
   const [updated] = await db
     .update(groceryItems)
@@ -132,6 +135,23 @@ export async function removeGroceryItem(db: Db, actor: User, itemId: string) {
 
   await db.update(groceryLists).set({ updatedAt: new Date() }).where(eq(groceryLists.id, list.id));
   return { removed: true as const, id: removed.id };
+}
+
+export async function clearCompletedGroceryItems(db: Db, actor: User) {
+  const list = await getOrCreateList(db, actor.id);
+  const removed = await db
+    .delete(groceryItems)
+    .where(and(eq(groceryItems.listId, list.id), eq(groceryItems.completed, true)))
+    .returning({ id: groceryItems.id });
+
+  if (removed.length > 0) {
+    await db
+      .update(groceryLists)
+      .set({ updatedAt: new Date() })
+      .where(eq(groceryLists.id, list.id));
+  }
+
+  return { removed: removed.length };
 }
 
 export async function addRecipeIngredients(
@@ -241,6 +261,7 @@ function serializeGroceryItem(item: GroceryItem) {
   return {
     id: item.id,
     ...toShoppingItem(item),
+    completed: item.completed,
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };

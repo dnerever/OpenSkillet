@@ -5,6 +5,7 @@ import { LoadFailure, Loading } from '../components/LoadState.tsx';
 import { SignInLink } from '../components/SignInLink.tsx';
 import {
   addGroceryItem,
+  clearCompletedGroceryItems,
   fetchGroceryList,
   removeGroceryItem,
   updateGroceryItem,
@@ -16,7 +17,7 @@ import { useTitle } from '../lib/use-title.ts';
 export function GroceryPage() {
   const { user, isPending: userPending } = useCurrentUser();
   const queryClient = useQueryClient();
-  const { announce } = useFeedback();
+  const { announce, confirm } = useFeedback();
   const [itemName, setItemName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('');
@@ -43,8 +44,13 @@ export function GroceryPage() {
     },
   });
   const update = useMutation({
-    mutationFn: ({ id, amounts }: { id: string; amounts: GroceryItem['amounts'] }) =>
-      updateGroceryItem(id, { amounts }),
+    mutationFn: ({
+      id,
+      changes,
+    }: {
+      id: string;
+      changes: { amounts?: GroceryItem['amounts']; completed?: boolean };
+    }) => updateGroceryItem(id, changes),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -52,6 +58,13 @@ export function GroceryPage() {
     onSuccess: async () => {
       await refresh();
       announce('Removed from your grocery list.');
+    },
+  });
+  const clearCompleted = useMutation({
+    mutationFn: clearCompletedGroceryItems,
+    onSuccess: async ({ removed }) => {
+      await refresh();
+      announce(`Cleared ${removed} completed ${removed === 1 ? 'item' : 'items'}.`);
     },
   });
 
@@ -171,12 +184,17 @@ export function GroceryPage() {
       )}
       {update.isError && (
         <p className="bad" role="alert">
-          Could not save that quantity.
+          Could not save your grocery item changes.
         </p>
       )}
       {remove.isError && (
         <p className="bad" role="alert">
           Could not remove that item.
+        </p>
+      )}
+      {clearCompleted.isError && (
+        <p className="bad" role="alert">
+          Could not clear completed items.
         </p>
       )}
 
@@ -186,17 +204,73 @@ export function GroceryPage() {
           <p className="muted">Add an item above, or use “Add ingredients” on any recipe.</p>
         </div>
       ) : (
-        <ul className="grocery-items">
-          {list.data.items.map((item) => (
-            <GroceryItemRow
-              key={item.id}
-              item={item}
-              onSave={(amounts) => update.mutate({ id: item.id, amounts })}
-              onRemove={() => remove.mutate(item.id)}
-              saving={update.isPending || remove.isPending}
-            />
-          ))}
-        </ul>
+        <>
+          {list.data.items.some((item) => !item.completed) && (
+            <section aria-labelledby="grocery-active-heading">
+              <h2 id="grocery-active-heading">To buy</h2>
+              <ul className="grocery-items">
+                {list.data.items
+                  .filter((item) => !item.completed)
+                  .map((item) => (
+                    <GroceryItemRow
+                      key={item.id}
+                      item={item}
+                      onSave={(amounts) => update.mutate({ id: item.id, changes: { amounts } })}
+                      onComplete={(completed) =>
+                        update.mutate({ id: item.id, changes: { completed } })
+                      }
+                      onRemove={() => remove.mutate(item.id)}
+                      saving={update.isPending || remove.isPending}
+                    />
+                  ))}
+              </ul>
+            </section>
+          )}
+          {list.data.items.some((item) => item.completed) && (
+            <section aria-labelledby="grocery-completed-heading">
+              <header className="grocery-completed-heading">
+                <h2 id="grocery-completed-heading">Completed</h2>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={update.isPending || clearCompleted.isPending || remove.isPending}
+                  onClick={() =>
+                    void (async () => {
+                      const count = list.data.items.filter((item) => item.completed).length;
+                      const ok = await confirm({
+                        title: `Clear ${count} completed ${count === 1 ? 'item' : 'items'}?`,
+                        body: (
+                          <p>This permanently removes completed items from your grocery list.</p>
+                        ),
+                        confirm: 'Clear completed items',
+                        danger: true,
+                      });
+                      if (ok) clearCompleted.mutate();
+                    })()
+                  }
+                >
+                  Clear completed
+                </button>
+              </header>
+              <ul className="grocery-items">
+                {list.data.items
+                  .filter((item) => item.completed)
+                  .map((item) => (
+                    <GroceryItemRow
+                      key={item.id}
+                      item={item}
+                      onSave={(amounts) => update.mutate({ id: item.id, changes: { amounts } })}
+                      onComplete={(completed) =>
+                        update.mutate({ id: item.id, changes: { completed } })
+                      }
+                      onRemove={() => remove.mutate(item.id)}
+                      saving={update.isPending || remove.isPending}
+                    />
+                  ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </section>
   );
@@ -205,11 +279,13 @@ export function GroceryPage() {
 function GroceryItemRow({
   item,
   onSave,
+  onComplete,
   onRemove,
   saving,
 }: {
   item: GroceryItem;
   onSave: (amounts: GroceryItem['amounts']) => void;
+  onComplete: (completed: boolean) => void;
   onRemove: () => void;
   saving: boolean;
 }) {
@@ -222,9 +298,19 @@ function GroceryItemRow({
   ];
 
   return (
-    <li className="grocery-item">
+    <li className={`grocery-item${item.completed ? ' is-completed' : ''}`}>
       <div className="grocery-item-main">
-        <strong>{item.item}</strong>
+        <label className="grocery-completion">
+          <input
+            type="checkbox"
+            checked={item.completed}
+            disabled={saving}
+            aria-label={`Mark ${item.item} as ${item.completed ? 'not completed' : 'completed'}`}
+            onChange={(event) => onComplete(event.target.checked)}
+          />
+          <strong>{item.item}</strong>
+        </label>
+        {item.completed && <span className="grocery-completed-label">Completed</span>}
         {annotations.length > 0 && <span className="grocery-note">{annotations.join(' · ')}</span>}
         {item.amounts.length === 0 && (
           <span className="grocery-note">
