@@ -6,6 +6,7 @@ import { loadRecipe } from '../services/recipes.ts';
 import {
   addGroceryItem,
   addRecipeIngredients,
+  clearCompletedGroceryItems,
   readGroceryList,
   removeGroceryItem,
   updateGroceryItem,
@@ -38,6 +39,7 @@ const UpdateBody = z
     unmeasured: ItemFields.unmeasured.optional(),
     unmeasuredNote: ItemFields.unmeasuredNote,
     notes: ItemFields.notes.optional(),
+    completed: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update.' });
 
@@ -66,6 +68,10 @@ export const groceryRoutes = new Hono<AppEnv>()
     const itemId = z.uuid().parse(c.req.param('itemId'));
     return c.json(await removeGroceryItem(db, currentUser(c), itemId));
   })
+
+  .delete('/me/grocery-list/completed', requireUser, async (c) =>
+    c.json(await clearCompletedGroceryItems(db, currentUser(c))),
+  )
 
   .post('/me/grocery-list/recipes/:handle/:slug/ingredients', requireUser, async (c) => {
     const { handle, slug } = c.req.param();

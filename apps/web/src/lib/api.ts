@@ -541,6 +541,7 @@ export type GroceryItem = {
   unmeasured: boolean;
   unmeasuredNote?: string;
   notes: string[];
+  completed: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -549,7 +550,9 @@ export type GroceryList = { id: string; updatedAt: string; items: GroceryItem[] 
 
 export const fetchGroceryList = () => request<GroceryList>('/api/me/grocery-list');
 
-export const addGroceryItem = (item: Omit<GroceryItem, 'id' | 'createdAt' | 'updatedAt'>) =>
+export const addGroceryItem = (
+  item: Omit<GroceryItem, 'id' | 'createdAt' | 'updatedAt' | 'completed'>,
+) =>
   request<GroceryItem>('/api/me/grocery-list/items', {
     method: 'POST',
     body: JSON.stringify(item),
@@ -557,7 +560,12 @@ export const addGroceryItem = (item: Omit<GroceryItem, 'id' | 'createdAt' | 'upd
 
 export const updateGroceryItem = (
   id: string,
-  input: { amounts?: ShoppingAmount[]; unmeasured?: boolean; unmeasuredNote?: string | null },
+  input: {
+    amounts?: ShoppingAmount[];
+    unmeasured?: boolean;
+    unmeasuredNote?: string | null;
+    completed?: boolean;
+  },
 ) =>
   request<GroceryItem>(`/api/me/grocery-list/items/${id}`, {
     method: 'PATCH',
@@ -568,6 +576,9 @@ export const removeGroceryItem = (id: string) =>
   request<{ removed: true; id: string }>(`/api/me/grocery-list/items/${id}`, {
     method: 'DELETE',
   });
+
+export const clearCompletedGroceryItems = () =>
+  request<{ removed: number }>('/api/me/grocery-list/completed', { method: 'DELETE' });
 
 export const addRecipeIngredients = (
   handle: string,

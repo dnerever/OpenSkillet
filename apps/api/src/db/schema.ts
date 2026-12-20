@@ -530,6 +530,7 @@ export const groceryItems = pgTable(
     unmeasured: boolean('unmeasured').notNull().default(false),
     unmeasuredNote: text('unmeasured_note'),
     notes: jsonb('notes').$type<string[]>().notNull().default([]),
+    completed: boolean('completed').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
