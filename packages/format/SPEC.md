@@ -16,7 +16,6 @@ title: Example
 ingredients:
   - { qty: 100, unit: g, item: flour }
 ---
-
 Mix and cook.
 ```
 
@@ -25,19 +24,19 @@ separate data. Frontmatter keys are case-sensitive.
 
 ## Fields
 
-| Field | Required | Meaning |
-|---|---|---|
-| `schema` | yes | Integer format version. |
-| `title` | yes | Trimmed, non-empty recipe title. |
-| `description` | no | Trimmed, non-empty summary. |
-| `image` | no | HTTPS URL or absolute uploaded image path beginning with `/`. |
-| `yield` | no | Object with positive `count` and non-empty `unit`. |
-| `time` | no | Object containing `prep`, `active`, `cook`, and/or `total`. |
-| `ingredients` | no | Ordered array; defaults to empty. |
-| `equipment` | no | Ordered array of trimmed, non-empty strings. |
-| `tags` | no | Array of trimmed strings; parser lowercases and de-duplicates it. |
-| `source` | no | Object with optional `url` and `attribution`. |
-| `license` | no | Trimmed, non-empty license identifier or text. |
+| Field         | Required | Meaning                                                           |
+| ------------- | -------- | ----------------------------------------------------------------- |
+| `schema`      | yes      | Integer format version.                                           |
+| `title`       | yes      | Trimmed, non-empty recipe title.                                  |
+| `description` | no       | Trimmed, non-empty summary.                                       |
+| `image`       | no       | HTTPS URL or absolute uploaded image path beginning with `/`.     |
+| `yield`       | no       | Object with positive `count` and non-empty `unit`.                |
+| `time`        | no       | Object containing `prep`, `active`, `cook`, and/or `total`.       |
+| `ingredients` | no       | Ordered array; defaults to empty.                                 |
+| `equipment`   | no       | Ordered array of trimmed, non-empty strings.                      |
+| `tags`        | no       | Array of trimmed strings; parser lowercases and de-duplicates it. |
+| `source`      | no       | Object with optional `url` and `attribution`.                     |
+| `license`     | no       | Trimmed, non-empty license identifier or text.                    |
 
 Unknown fields are invalid. Implementations must reject unrecognized keys at
 every strict object level.

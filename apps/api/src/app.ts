@@ -102,7 +102,7 @@ export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
   api.use('*', withViewer);
 
   api.get('/health', async (c) => {
-    let database: 'up' | 'down' = 'down';
+    let database: 'up' | 'down';
     try {
       await rawSql`select 1`;
       database = 'up';

@@ -31,17 +31,11 @@ Render me.
     const doc = parseRecipe(source);
     assert.equal(doc.frontmatter.schema, SCHEMA_VERSION);
     assert.equal(doc.body, 'Render me.');
-    assert.equal(
-      serializeRecipe(doc).startsWith('---\nschema: 1\ntitle: Old format reader'),
-      true,
-    );
+    assert.equal(serializeRecipe(doc).startsWith('---\nschema: 1\ntitle: Old format reader'), true);
   });
 
   it('does not invent an upgrade for an unsupported version', () => {
-    const upgraded = upgradeRecipeFrontmatter(
-      { schema: 99, title: 'Unknown', ingredients: [] },
-      1,
-    );
+    const upgraded = upgradeRecipeFrontmatter({ schema: 99, title: 'Unknown', ingredients: [] }, 1);
     assert.equal(upgraded.ok, false);
   });
 });
