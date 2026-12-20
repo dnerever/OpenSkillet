@@ -22,10 +22,14 @@ import { deleteObjects, storageConfigured } from './services/storage.ts';
  * has written anything. Deleting in order, inside try/finally, is what keeps a
  * failed cleanup from leaving the pool open and hanging the test process.
  */
-export async function cleanupRun(emailPrefix: string, orphanSlugLike?: string): Promise<void> {
+export async function cleanupRun(
+  emailPrefix: string,
+  orphanSlugLike?: string,
+  userIds: string[] = [],
+): Promise<void> {
   try {
     if (orphanSlugLike) await detachOrphans(orphanSlugLike);
-    await removeRun(emailPrefix);
+    await removeRun(emailPrefix, userIds);
     // Recipes that outlived their owner's account now belong to the shared
     // "deleted" user, so no email prefix finds them. They go after everything
     // that was built on them, which `removeRun` has just cleared.
@@ -75,11 +79,13 @@ async function removeOrphans(slugLike: string): Promise<void> {
   await db.delete(recipes).where(inArray(recipes.id, ids));
 }
 
-async function removeRun(emailPrefix: string): Promise<void> {
+async function removeRun(emailPrefix: string, userIds: string[]): Promise<void> {
+  const filters = [like(users.email, `${emailPrefix}%`)];
+  if (userIds.length > 0) filters.push(inArray(users.id, userIds));
   const owners = await db
     .select({ id: users.id })
     .from(users)
-    .where(like(users.email, `${emailPrefix}%`));
+    .where(or(...filters));
   const ids = owners.map((o) => o.id);
   if (ids.length === 0) return;
 

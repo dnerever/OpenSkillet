@@ -1,10 +1,20 @@
 import { Resend } from 'resend';
-import { mailer } from '../env.ts';
+import { env, mailer } from '../env.ts';
 import { captureException } from './sentry.ts';
 
 export const mailConfigured = mailer !== null;
 
 const client = mailer ? new Resend(mailer.apiKey) : null;
+const testMailLog: { to: string; line: string }[] = [];
+
+/** Returns and removes the fallback messages sent to an address in test mode. */
+export function takeTestMailLogs(to: string): string[] {
+  const matches: string[] = [];
+  for (let i = testMailLog.length - 1; i >= 0; i--) {
+    if (testMailLog[i]?.to === to) matches.push(testMailLog.splice(i, 1)[0]!.line);
+  }
+  return matches.reverse();
+}
 
 export type MailSenderMode = 'unconfigured' | 'sandbox' | 'custom';
 
@@ -39,7 +49,9 @@ export function createMailDelivery(
     fallback: string,
   ): Promise<void> {
     if (!mailClient || !transport) {
-      console.log(`[mailer] No RESEND_API_KEY set. ${fallback}`);
+      const line = `[mailer] No RESEND_API_KEY set. ${fallback}`;
+      if (env.NODE_ENV === 'test') testMailLog.push({ to: message.to, line });
+      console.log(line);
       return;
     }
 

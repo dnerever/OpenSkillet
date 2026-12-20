@@ -25,12 +25,14 @@ import { feedbackRoutes } from './routes/feedback.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { ImportUrlError, NotARecipeError } from './import/fetch-recipe.ts';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from './services/authorization.ts';
-import { mailConfigured, mailSenderMode } from './services/mailer.ts';
+import { mailConfigured, mailSenderMode, takeTestMailLogs } from './services/mailer.ts';
 import { captureException } from './services/sentry.ts';
 import { UploadError } from './services/media.ts';
 import { ProposalError } from './services/proposals.ts';
 import { StorageUnavailableError } from './services/storage.ts';
 import { NoChangesError, RecipeHasDescendantsError } from './services/recipes.ts';
+import { loginIdRoutes } from './routes/login-id.ts';
+import { recoveryEmailRoutes } from './routes/recovery-email.ts';
 
 /**
  * Everything the browser talks to lives under `/api`, matching the path the web
@@ -90,6 +92,9 @@ export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
     );
   }
 
+  app.route('/api/auth', loginIdRoutes);
+  app.route('/api/auth', recoveryEmailRoutes);
+
   // better-auth owns everything under /api/auth and must run before withViewer:
   // it is what mints the session the rest of the app then reads.
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
@@ -127,6 +132,14 @@ export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
       database === 'up' ? 200 : 503,
     );
   });
+
+  if (env.NODE_ENV === 'test') {
+    api.get('/test/mail-log', (c) => {
+      const to = c.req.query('to');
+      if (!to) return c.json({ error: 'to is required' }, 400);
+      return c.json({ entries: takeTestMailLogs(to) });
+    });
+  }
 
   api.route('/', meRoutes);
   // Before the recipe routes: `/recipes/:handle/:slug/proposals` must not be
