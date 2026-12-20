@@ -5,12 +5,12 @@ description: A long, unhurried braise. The wine still matters more than anything
 yield: { count: 6, unit: serving }
 time: { prep: 40m, active: 1h, cook: 1h30m, total: 2h30m }
 ingredients:
-  - { qty: 1, unit: kg, item: cremini mushrooms, note: "halved" }
-  - { qty: 400, unit: g, item: king oyster mushrooms, note: "cut into thick coins" }
+  - { qty: 1, unit: kg, item: cremini mushrooms, note: 'halved' }
+  - { qty: 400, unit: g, item: king oyster mushrooms, note: 'cut into thick coins' }
   - { qty: 750, unit: ml, item: red burgundy }
   - { qty: 500, unit: ml, item: mushroom stock }
   - { qty: 3, unit: tbsp, item: olive oil }
-  - { qty: 2, unit: ea, item: carrots, note: "cut into batons" }
+  - { qty: 2, unit: ea, item: carrots, note: 'cut into batons' }
   - { qty: 1, unit: ea, item: onion, note: diced }
   - { qty: 3, unit: clove, item: garlic }
   - { qty: 2, unit: tbsp, item: tomato paste }

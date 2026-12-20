@@ -36,7 +36,7 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 export function isAdmin(user: User | null): boolean {
-  return user !== null && adminEmails.has(user.email.toLowerCase());
+  return user !== null && user.email !== null && adminEmails.has(user.email.toLowerCase());
 }
 
 /**

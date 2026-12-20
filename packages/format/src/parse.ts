@@ -88,10 +88,7 @@ export function safeParseRecipe(text: string): ParseResult {
 
   let normalizedRaw: unknown = raw;
   const rawRecord = raw as Record<string, unknown>;
-  if (
-    typeof rawRecord.schema === 'number' &&
-    rawRecord.schema !== 1
-  ) {
+  if (typeof rawRecord.schema === 'number' && rawRecord.schema !== 1) {
     const upgraded = upgradeRecipeFrontmatter(raw);
     if (!upgraded.ok) {
       return {

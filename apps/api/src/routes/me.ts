@@ -1,7 +1,10 @@
 import { APIError } from 'better-auth';
+import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { auth } from '../auth.ts';
+import { db } from '../db/index.ts';
+import { users } from '../db/schema.ts';
 import { currentUser, isAdmin, requireUser, type AppEnv } from '../middleware/session.ts';
 import { profileUser } from '../services/users.ts';
 import { readBody } from './validate.ts';
@@ -40,6 +43,19 @@ export const meRoutes = new Hono<AppEnv>()
    */
   .post('/me/password', requireUser, async (c) => {
     const { password } = await readBody(c, PasswordBody);
+    const user = currentUser(c);
+    const [loginIdState] = await db
+      .select({
+        isAnonymous: users.isAnonymous,
+        username: users.username,
+        loginIdSaved: users.loginIdSaved,
+      })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
+    if (loginIdState?.isAnonymous && loginIdState.username && !loginIdState.loginIdSaved) {
+      return c.json({ error: 'save_login_id_first' }, 403);
+    }
     try {
       await auth.api.setPassword({ body: { newPassword: password }, headers: c.req.raw.headers });
     } catch (err) {

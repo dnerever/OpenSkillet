@@ -10,7 +10,7 @@ ingredients:
   - { qty: 1, unit: clove, item: garlic, note: grated }
   - { qty: 120, unit: ml, item: ice water }
   - { qty: null, item: salt, note: to taste }
-  - { qty: null, item: cumin, note: "optional, a pinch" }
+  - { qty: null, item: cumin, note: 'optional, a pinch' }
 tags: [sauce, condiment, vegan]
 ---
 

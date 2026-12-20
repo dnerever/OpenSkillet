@@ -6,13 +6,13 @@ yield: { count: 2, unit: serving }
 time: { prep: 15m, cook: 15m, total: 30m }
 ingredients:
   - { qty: 200, unit: g, item: spaghetti }
-  - { qty: 150, unit: g, item: smoked tofu, note: "cut into small lardons" }
+  - { qty: 150, unit: g, item: smoked tofu, note: 'cut into small lardons' }
   - { qty: 1, unit: tbsp, item: olive oil }
   - { qty: 200, unit: g, item: silken tofu }
-  - { qty: 40, unit: g, item: cashews, note: "soaked 20 minutes in boiling water" }
+  - { qty: 40, unit: g, item: cashews, note: 'soaked 20 minutes in boiling water' }
   - { qty: 25, unit: g, item: nutritional yeast }
-  - { qty: 0.5, unit: tsp, item: kala namak, note: "black salt, for the egg note" }
-  - { qty: null, item: black pepper, note: "coarsely cracked, to taste" }
+  - { qty: 0.5, unit: tsp, item: kala namak, note: 'black salt, for the egg note' }
+  - { qty: null, item: black pepper, note: 'coarsely cracked, to taste' }
 tags: [pasta, vegan, quick]
 ---
 

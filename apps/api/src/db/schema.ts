@@ -42,8 +42,11 @@ export const users = pgTable(
     id: text('id').primaryKey(),
     handle: text('handle').notNull(),
     name: text('name').notNull().default(''),
-    email: text('email').notNull(),
+    email: text('email'),
     emailVerified: boolean('email_verified').notNull().default(false),
+    username: text('username'),
+    isAnonymous: boolean('is_anonymous').notNull().default(false),
+    loginIdSaved: boolean('login_id_saved').notNull().default(false),
     image: text('image'),
     bio: text('bio'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -54,6 +57,7 @@ export const users = pgTable(
     // unique index is sufficient — see services/handles.ts.
     uniqueIndex('users_handle_idx').on(t.handle),
     uniqueIndex('users_email_idx').on(t.email),
+    uniqueIndex('users_username_idx').on(t.username),
   ],
 );
 

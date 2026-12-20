@@ -5,15 +5,15 @@ description: Crack the coconut cream before anything else goes in the pan.
 yield: { count: 4, unit: serving }
 time: { prep: 20m, cook: 25m, total: 45m }
 ingredients:
-  - { qty: 400, unit: ml, item: coconut milk, note: "full fat, unshaken" }
-  - { qty: 60, unit: g, item: green curry paste, note: "check it for shrimp paste" }
-  - { qty: 400, unit: g, item: firm tofu, note: "pressed and cubed" }
+  - { qty: 400, unit: ml, item: coconut milk, note: 'full fat, unshaken' }
+  - { qty: 60, unit: g, item: green curry paste, note: 'check it for shrimp paste' }
+  - { qty: 400, unit: g, item: firm tofu, note: 'pressed and cubed' }
   - { qty: 200, unit: g, item: thai eggplant }
   - { qty: 100, unit: g, item: bamboo shoots }
   - { qty: 2, unit: tbsp, item: soy sauce }
   - { qty: 1, unit: tbsp, item: palm sugar }
   - { qty: 4, unit: ea, item: kaffir lime leaves }
-  - { qty: null, item: thai basil, note: "a large handful" }
+  - { qty: null, item: thai basil, note: 'a large handful' }
 tags: [curry, thai, vegan, weeknight]
 ---
 

@@ -9,7 +9,7 @@ ingredients:
   - { qty: 1, unit: ea, item: onion, note: sliced }
   - { qty: 2, unit: ea, item: red peppers, note: sliced }
   - { qty: 4, unit: clove, item: garlic }
-  - { qty: 2, unit: tsp, item: cumin seeds, note: "toasted and ground" }
+  - { qty: 2, unit: tsp, item: cumin seeds, note: 'toasted and ground' }
   - { qty: 1, unit: tsp, item: sweet paprika }
   - { qty: 800, unit: g, item: tinned tomatoes }
   - { qty: 400, unit: g, item: silken tofu }
