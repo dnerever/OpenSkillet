@@ -24,7 +24,7 @@ import { feedbackRoutes } from './routes/feedback.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { ImportUrlError, NotARecipeError } from './import/fetch-recipe.ts';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from './services/authorization.ts';
-import { mailConfigured } from './services/mailer.ts';
+import { mailConfigured, mailSenderMode } from './services/mailer.ts';
 import { captureException } from './services/sentry.ts';
 import { UploadError } from './services/media.ts';
 import { ProposalError } from './services/proposals.ts';
@@ -109,6 +109,10 @@ export function createApp() {
         status: database === 'up' ? 'ok' : 'degraded',
         database,
         schemaVersion: SCHEMA_VERSION,
+        mail: {
+          configured: mailConfigured,
+          senderMode: mailSenderMode,
+        },
         auth: {
           emailPassword: true,
           github: githubOAuth !== null,
