@@ -300,7 +300,7 @@ describe('summarizeDiff', () => {
     const summary = summarizeDiff(raw, before, after);
     assert.equal(summary[0]?.kind, 'scaled');
     assert.equal(summary.filter((c) => c.kind === 'ingredient-changed').length, 0);
-    assert.equal(describeChange(summary[0] as SemanticChange), 'Scaled the whole recipe 2×');
+    assert.equal(describeChange(summary[0]), 'Scaled the whole recipe 2×');
   });
 
   it('leaves an ordinary edit alone', () => {
