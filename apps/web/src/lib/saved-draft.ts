@@ -99,15 +99,12 @@ export function useDraftAutosave({
   pristine: readonly string[];
 }) {
   const finished = useRef(false);
-  // Read in the effect without being one of its reasons to run.
-  const pristineRef = useRef(pristine);
-  pristineRef.current = pristine;
 
   useEffect(() => {
     if (base === undefined || content === undefined || finished.current) return;
-    if (pristineRef.current.includes(content)) clearSavedDraft(storage(), key);
+    if (pristine.includes(content)) clearSavedDraft(storage(), key);
     else writeSavedDraft(storage(), key, { content, base, savedAt: Date.now() });
-  }, [key, base, content]);
+  }, [key, base, content, pristine]);
 
   const discard = useCallback(() => clearSavedDraft(storage(), key), [key]);
   const finish = useCallback(() => {

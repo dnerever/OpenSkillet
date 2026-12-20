@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 /**
  * Which ingredients this browser has ticked off, remembered per recipe.
@@ -16,15 +16,14 @@ import { useCallback, useEffect, useState } from 'react';
  * itself. A lost tick is not worth taking the recipe down for.
  */
 export function useTicked(key: string, count: number) {
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => read(key, count));
-
-  // The key moves when the reader goes from one recipe to the next without
-  // this component unmounting, which is the ordinary case inside an SPA.
-  useEffect(() => setTicked(read(key, count)), [key, count]);
+  const [state, setState] = useState(() => ({ key, count, ticked: read(key, count) }));
+  if (state.key !== key || state.count !== count)
+    setState({ key, count, ticked: read(key, count) });
+  const ticked = state.key === key && state.count === count ? state.ticked : read(key, count);
 
   const write = useCallback(
     (next: ReadonlySet<number>) => {
-      setTicked(next);
+      setState({ key, count, ticked: next });
       try {
         window.localStorage.setItem(key, JSON.stringify({ n: count, ticked: [...next] }));
       } catch {

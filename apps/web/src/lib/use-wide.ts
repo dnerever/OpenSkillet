@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /**
  * The same 64rem the stylesheet calls wide, asked in JavaScript.
@@ -15,18 +15,16 @@ import { useEffect, useState } from 'react';
  */
 const WIDE = '(min-width: 64rem)';
 
+function subscribe(onChange: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function getSnapshot() {
+  return window.matchMedia(WIDE).matches;
+}
+
 export function useWide(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-
-  useEffect(() => {
-    const query = window.matchMedia(WIDE);
-    const onChange = (event: MediaQueryListEvent) => setWide(event.matches);
-    // Re-read on mount: the window can be resized between the first render and
-    // this effect, and a stale `false` here is a rail that never appears.
-    setWide(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  return wide;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

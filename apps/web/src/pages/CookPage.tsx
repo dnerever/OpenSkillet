@@ -1,7 +1,7 @@
 import { detectSystem, formatQuantity, formatUnit, restateQuantity } from '@openskillet/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoadFailure, Loading, NO_SUCH_RECIPE } from '../components/LoadState.tsx';
 import { StepText } from '../components/StepText.tsx';
 import { TimerTray } from '../components/TimerTray.tsx';
@@ -48,11 +48,18 @@ export function CookPage() {
    * and must not stop the arrow keys from paging the step next to it.
    */
   const wide = useWide();
-  const [showIngredients, setShowIngredients] = useState(wide);
-  // Crossing the breakpoint changes what this control *is*, so it resets to
-  // that width's default rather than carrying a phone's closed sheet onto a
-  // desk as a missing rail.
-  useEffect(() => setShowIngredients(wide), [wide]);
+  const [ingredientsState, setIngredientsState] = useState({ wide, shown: wide });
+  if (ingredientsState.wide !== wide) setIngredientsState({ wide, shown: wide });
+  const showIngredients = ingredientsState.wide === wide ? ingredientsState.shown : wide;
+  const setShowIngredients = useCallback(
+    (next: boolean | ((current: boolean) => boolean)) =>
+      setIngredientsState((current) => ({
+        wide,
+        shown:
+          typeof next === 'function' ? next(current.wide === wide ? current.shown : wide) : next,
+      })),
+    [wide],
+  );
   const [got, setGot] = useState<ReadonlySet<number>>(new Set());
   const trigger = useRef<HTMLButtonElement>(null);
   const done = useRef<HTMLButtonElement>(null);
@@ -127,7 +134,7 @@ export function CookPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [go, index, showIngredients, wide]);
+  }, [go, index, setShowIngredients, showIngredients, wide]);
 
   if (isPending) return <Loading />;
 

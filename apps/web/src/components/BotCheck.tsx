@@ -55,6 +55,11 @@ export type BotCheck = {
   reset: () => void;
 };
 
+export function BotCheckSlot({ bot }: { bot: BotCheck }) {
+  const { slot } = bot;
+  return <div ref={slot} className="bot-check" />;
+}
+
 /**
  * Cloudflare Turnstile for the credential forms. With no site key (the API
  * has Turnstile unconfigured) every part of this is inert, so a clone without
