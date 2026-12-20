@@ -19,6 +19,22 @@ import { useCurrentUser } from '../lib/session.ts';
 import { useTitle } from '../lib/use-title.ts';
 import { useFeedback } from '../components/Feedback.tsx';
 
+function toSafeExternalHttpUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (trimmed === '') return undefined;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid URL; fall through to undefined.
+  }
+
+  return undefined;
+}
+
 export function NewRecipePage() {
   useTitle('New recipe');
   const { user, isPending } = useCurrentUser();
@@ -151,6 +167,7 @@ function ImportForm() {
   const navigate = useNavigate();
   const [url, setUrl] = useState('');
   const [content, setContent] = useState('');
+  const safeSourceUrl = toSafeExternalHttpUrl(url);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [hasImportRights, setHasImportRights] = useState(false);
   const [visibility, setVisibility] = useState<Visibility>('private');
@@ -218,9 +235,13 @@ function ImportForm() {
             {warnings.length > 0 && <p className="hint">Please check: {warnings.join('; ')}.</p>}
             <p className="muted">
               Source:{' '}
-              <a href={url} rel="noreferrer noopener" target="_blank">
-                {url}
-              </a>
+              {safeSourceUrl ? (
+                <a href={safeSourceUrl} rel="noreferrer noopener" target="_blank">
+                  {url}
+                </a>
+              ) : (
+                <span>{url}</span>
+              )}
             </p>
           </aside>
 
