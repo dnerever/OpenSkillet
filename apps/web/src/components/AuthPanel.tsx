@@ -50,6 +50,7 @@ function AuthForms({
   const [password, setPasswordValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loginMethod, setLoginMethod] = useState<'email' | 'login-id'>('email');
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -126,54 +127,303 @@ function AuthForms({
           bot={bot}
           onDone={signedIn}
         />
+      ) : loginMethod === 'login-id' ? (
+        <LoginIdSignIn onDone={signedIn} onUseEmail={() => setLoginMethod('email')} />
       ) : (
-        <form onSubmit={(event) => void submit(event)}>
-          <label>
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </label>
+        <>
+          <form onSubmit={(event) => void submit(event)}>
+            <label>
+              Email
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </label>
 
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPasswordValue(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+            <label>
+              Password
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPasswordValue(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
 
-          <button type="button" className="linkish" onClick={() => switchMode('forgot')}>
-            Forgot password?
-          </button>
-
-          <div ref={bot.slot} className="bot-check" />
-          {error && <p className="bad">{error}</p>}
-
-          <div className="row">
-            <button type="submit" disabled={busy}>
-              {busy ? 'Working…' : 'Sign in'}
+            <button type="button" className="linkish" onClick={() => switchMode('forgot')}>
+              Forgot password?
             </button>
 
-            {health?.auth.github && (
-              <button
-                type="button"
-                onClick={() => void signIn.social({ provider: 'github', callbackURL: returnTo() })}
-              >
-                Continue with GitHub
+            <div ref={bot.slot} className="bot-check" />
+            {error && <p className="bad">{error}</p>}
+
+            <div className="row">
+              <button type="submit" disabled={busy}>
+                {busy ? 'Working…' : 'Sign in'}
               </button>
-            )}
-          </div>
-        </form>
+
+              {health?.auth.github && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void signIn.social({ provider: 'github', callbackURL: returnTo() })
+                  }
+                >
+                  Continue with GitHub
+                </button>
+              )}
+            </div>
+          </form>
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => {
+              setLoginMethod('login-id');
+              setError(null);
+            }}
+          >
+            Sign in with a login ID
+          </button>
+        </>
       )}
     </section>
+  );
+}
+
+function LoginIdSignIn({
+  onDone,
+  onUseEmail,
+}: {
+  onDone: () => Promise<unknown>;
+  onUseEmail: () => void;
+}) {
+  const [loginId, setLoginId] = useState('');
+  const [password, setPasswordValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const response = await fetch('/api/auth/sign-in/login-id', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ loginId, password }),
+      });
+      if (!response.ok) {
+        setError(
+          response.status === 429
+            ? 'Too many attempts. Wait a minute and try again.'
+            : 'Login ID or password is incorrect.',
+        );
+        return;
+      }
+      setPasswordValue('');
+      await onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="linkish" onClick={onUseEmail}>
+        Use email instead
+      </button>
+      <form onSubmit={(event) => void submit(event)}>
+        <label>
+          Login ID
+          <input
+            value={loginId}
+            onChange={(event) => setLoginId(event.target.value)}
+            autoComplete="username"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="ABCD-EFGH-JKLM-NPQR"
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPasswordValue(event.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        {error && <p className="bad">{error}</p>}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Working…' : 'Sign in'}
+        </button>
+      </form>
+    </>
+  );
+}
+
+function AnonymousSignUpFlow({
+  onBack,
+  onDone,
+}: {
+  onBack: () => void;
+  onDone: () => Promise<unknown>;
+}) {
+  const [step, setStep] = useState<'start' | 'save' | 'password'>('start');
+  const [loginId, setLoginId] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [password, setPasswordValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setError(null);
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function start() {
+    void run(async () => {
+      const response = await fetch('/api/auth/sign-up/anonymous', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Could not create an anonymous account. Try again.');
+      const result = (await response.json()) as { loginId: string };
+      setLoginId(result.loginId);
+      setStep('save');
+    });
+  }
+
+  function downloadLoginId() {
+    if (!loginId) return;
+    const file = new Blob([`OpenSkillet login ID\n${loginId}\n`], { type: 'text/plain' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'OpenSkillet-login-id.txt';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function continueToPassword() {
+    void run(async () => {
+      const response = await fetch('/api/auth/login-id/saved', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Could not confirm your saved login ID. Try again.');
+      setStep('password');
+    });
+  }
+
+  function submitPassword(event: FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      await setPassword(password);
+      setPasswordValue('');
+      await onDone();
+    });
+  }
+
+  if (step === 'start') {
+    return (
+      <section>
+        <p>
+          No email or name is needed. Save the login ID we generate; without it and your password,
+          this account cannot be recovered. You can add a recovery email later in Settings.
+        </p>
+        {error && <p className="bad">{error}</p>}
+        <div className="row">
+          <button type="button" onClick={start} disabled={busy}>
+            {busy ? 'Creating…' : 'Start anonymous sign-up'}
+          </button>
+          <button type="button" className="linkish" onClick={onBack} disabled={busy}>
+            Use email instead
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (step === 'save' && loginId) {
+    return (
+      <section>
+        <h2>Save your login ID</h2>
+        <p>This ID is shown once. Keep it private; it is part of your sign-in credentials.</p>
+        <p className="hint">
+          Without this ID and your password, there is no way to recover the account. A recovery
+          email can be added later in Settings.
+        </p>
+        <output aria-label="Login ID">{loginId}</output>
+        <div className="row">
+          <button
+            type="button"
+            onClick={() =>
+              void run(async () => {
+                await navigator.clipboard.writeText(loginId);
+                setCopied(true);
+              })
+            }
+            disabled={busy}
+          >
+            {copied ? 'Copied' : 'Copy login ID'}
+          </button>
+          <button type="button" className="secondary" onClick={downloadLoginId}>
+            Download login ID
+          </button>
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={saved}
+            onChange={(event) => setSaved(event.target.checked)}
+          />
+          I’ve saved my login ID somewhere safe
+        </label>
+        {error && <p className="bad">{error}</p>}
+        <button type="button" onClick={continueToPassword} disabled={!saved || busy}>
+          {busy ? 'Continuing…' : 'Continue to password'}
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <form onSubmit={submitPassword}>
+      <p>Choose a password with at least 10 characters to finish creating your account.</p>
+      <label>
+        Password
+        <input
+          type="password"
+          value={password}
+          onChange={(event) => setPasswordValue(event.target.value)}
+          autoComplete="new-password"
+          minLength={10}
+          required
+        />
+      </label>
+      {error && <p className="bad">{error}</p>}
+      <button type="submit" disabled={busy}>
+        {busy ? 'Working…' : 'Set password'}
+      </button>
+    </form>
   );
 }
 
@@ -186,18 +436,34 @@ const RESEND_COOLDOWN_SECONDS = 60;
  * would redirect away mid-flow. Whether the address already has an account is
  * never shown — "code sent" reads the same either way.
  */
-function SignUpFlow({
+function SignUpFlow(props: {
+  email: string;
+  onEmail: (email: string) => void;
+  github: boolean;
+  bot: BotCheck;
+  onDone: () => Promise<unknown>;
+}) {
+  const [accountType, setAccountType] = useState<'email' | 'anonymous'>('email');
+  if (accountType === 'anonymous') {
+    return <AnonymousSignUpFlow onBack={() => setAccountType('email')} onDone={props.onDone} />;
+  }
+  return <EmailSignUpFlow {...props} onCreateAnonymous={() => setAccountType('anonymous')} />;
+}
+
+function EmailSignUpFlow({
   email,
   onEmail,
   github,
   bot,
   onDone,
+  onCreateAnonymous,
 }: {
   email: string;
   onEmail: (email: string) => void;
   github: boolean;
   bot: BotCheck;
   onDone: () => Promise<unknown>;
+  onCreateAnonymous: () => void;
 }) {
   const [step, setStep] = useState<'email' | 'code' | 'password'>('email');
   const [name, setName] = useState('');
@@ -369,6 +635,12 @@ function SignUpFlow({
 
   return (
     <form onSubmit={submitEmail}>
+      <p className="hint">
+        Prefer not to use email?{' '}
+        <button type="button" className="linkish" onClick={onCreateAnonymous}>
+          Create an anonymous account
+        </button>
+      </p>
       <label>
         Name
         <input

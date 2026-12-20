@@ -34,6 +34,8 @@ export default defineConfig({
       APP_URL: BASE_URL,
       SERVE_STATIC_DIR: 'apps/web/dist',
       NODE_ENV: 'test',
+      RESEND_API_KEY: '',
+      MAIL_FROM: '',
     },
   },
 });

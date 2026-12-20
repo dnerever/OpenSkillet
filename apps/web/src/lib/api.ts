@@ -12,7 +12,7 @@ export type PublicUser = {
 };
 
 /** `/api/me` only — the fields nobody else's profile carries. */
-export type CurrentUser = PublicUser & { isAdmin: boolean };
+export type CurrentUser = PublicUser & { email: string | null; isAdmin: boolean };
 
 export type Health = {
   status: string;
@@ -181,6 +181,12 @@ export const fetchPublicIndex = (cursor?: IndexCursor | null) => {
 /** Last step of email sign-up; 400 when the account already has a password. */
 export const setPassword = (password: string) =>
   request<{ ok: true }>('/api/me/password', { method: 'POST', body: JSON.stringify({ password }) });
+
+export const requestRecoveryEmail = (email: string) =>
+  request<{ ok: true }>('/api/auth/recovery-email/request', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
 
 export const fetchMe = () => request<{ user: CurrentUser | null }>('/api/me');
 
