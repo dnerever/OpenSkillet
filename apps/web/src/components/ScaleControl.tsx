@@ -1,5 +1,5 @@
 import type { Frontmatter, MeasurementSystem } from '@openskillet/format';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { applyCookOptions, formatFactor, type CookOptions } from '../lib/cook-options.ts';
 import { pluralUnit } from '../lib/words.ts';
 
@@ -174,8 +174,8 @@ function NumberField({
   // Always a plain number: a text box you cannot type a correction into is not
   // a control, and `1½` is not something anyone can edit digit by digit.
   const display = String(Math.round(value * 100) / 100);
-  const [draft, setDraft] = useState(display);
-  useEffect(() => setDraft(display), [display]);
+  const [draftState, setDraftState] = useState({ value, draft: display });
+  if (draftState.value !== value) setDraftState({ value, draft: display });
 
   return (
     <label className="numfield">
@@ -183,10 +183,10 @@ function NumberField({
       <input
         type="text"
         inputMode="decimal"
-        value={draft}
+        value={draftState.draft}
         size={4}
         onChange={(e) => {
-          setDraft(e.target.value);
+          setDraftState({ value, draft: e.target.value });
           const next = Number(e.target.value.trim());
           if (Number.isFinite(next) && next > 0) onCommit(next);
         }}

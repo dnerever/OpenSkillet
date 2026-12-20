@@ -37,7 +37,7 @@ import { Loading } from './components/LoadState.tsx';
  */
 function RootLayout() {
   const { user } = useCurrentUser();
-  const chrome = useRevealOnScrollUp();
+  const { bar: chromeBar, hidden: chromeHidden } = useRevealOnScrollUp();
   const pathname = useLocation({ select: (location) => location.pathname });
   const main = useMainFocus(pathname);
   // The search page has a box of its own, and two boxes holding one query
@@ -59,8 +59,8 @@ function RootLayout() {
         Skip to content
       </a>
       <nav
-        className={chrome.hidden ? 'topbar is-hidden' : 'topbar'}
-        ref={chrome.bar}
+        className={chromeHidden ? 'topbar is-hidden' : 'topbar'}
+        ref={chromeBar}
         aria-label="Site"
       >
         <Link to="/" className="brand" aria-label="OpenSkillet, home">

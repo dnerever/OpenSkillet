@@ -58,30 +58,32 @@ export function StepText({
     return <span key={key}>{parts}</span>;
   };
 
+  const children: ReactNode[] = [];
   let offset = 0;
-  return (
-    <>
-      {segments.map((segment, index) => {
-        const at = offset;
-        offset += segment.text.length;
-        const timer = segment.timer;
-        if (!timer || !onStartTimer) return plain(segment.text, at, index);
-        const phrase = segment.text.trim();
-        // A sentence that never says what the duration is for leaves the timer
-        // named after itself, which is what it was called before anyway.
-        const label = timer.label ?? phrase;
-        return (
-          <button
-            key={index}
-            type="button"
-            className="timer-chip"
-            title={`Start a ${phrase} timer${timer.label ? `: ${timer.label}` : ''}`}
-            onClick={() => onStartTimer(timer.seconds, label, phrase)}
-          >
-            {segment.text}
-          </button>
-        );
-      })}
-    </>
-  );
+  for (const [index, segment] of segments.entries()) {
+    const at = offset;
+    offset += segment.text.length;
+    const timer = segment.timer;
+    if (!timer || !onStartTimer) {
+      children.push(plain(segment.text, at, index));
+      continue;
+    }
+    const phrase = segment.text.trim();
+    // A sentence that never says what the duration is for leaves the timer
+    // named after itself, which is what it was called before anyway.
+    const label = timer.label ?? phrase;
+    children.push(
+      <button
+        key={index}
+        type="button"
+        className="timer-chip"
+        title={`Start a ${phrase} timer${timer.label ? `: ${timer.label}` : ''}`}
+        onClick={() => onStartTimer(timer.seconds, label, phrase)}
+      >
+        {segment.text}
+      </button>,
+    );
+  }
+
+  return <>{children}</>;
 }

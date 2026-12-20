@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RecipeCard } from '../components/RecipeCard.tsx';
 import { fetchTags, searchRecipes, type SearchSort } from '../lib/api.ts';
 import { useTitle } from '../lib/use-title.ts';
@@ -20,11 +20,9 @@ export function SearchPage() {
   const { q = '', tag = [], sort } = useSearch({ from: '/search' });
   useTitle(q ? `“${q}” | Search` : tag.length ? `${tag.join(', ')} | Search` : 'Search');
   const navigate = useNavigate();
-  const [draft, setDraft] = useState(q);
-
-  // The box follows the URL when the URL changes from elsewhere — a tag chip, a
-  // link, the back button — but is otherwise the reader's to type in.
-  useEffect(() => setDraft(q), [q]);
+  const [draftState, setDraftState] = useState({ query: q, draft: q });
+  if (draftState.query !== q) setDraftState({ query: q, draft: q });
+  const draft = draftState.query === q ? draftState.draft : q;
 
   // Built whole rather than merged, because the route's search type is total —
   // a partial update would drop `tag` on every sort change.
@@ -72,7 +70,7 @@ export function SearchPage() {
         <input
           type="search"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => setDraftState({ query: q, draft: e.target.value })}
           placeholder="rye, 30 minutes, one pot…"
           aria-label="Search recipes"
           autoComplete="off"
