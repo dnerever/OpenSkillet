@@ -41,7 +41,7 @@ function splitOnHeadings(body: string): { title: string; content: string }[] {
   for (const line of body.split('\n')) {
     if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
 
-    const heading = !inFence ? /^(#{2,6})\s+(.*)$/.exec(line) : null;
+    const heading = !inFence ? /^(#{2,6})\s(.*)$/.exec(line) : null;
     if (heading) {
       if (title !== '' || buffer.join('\n').trim() !== '') {
         sections.push({ title, content: buffer.join('\n') });

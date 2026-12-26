@@ -298,9 +298,11 @@ describe('summarizeDiff', () => {
     assert.ok(raw.filter((c) => c.kind === 'ingredient-changed').length >= 4);
 
     const summary = summarizeDiff(raw, before, after);
-    assert.equal(summary[0]?.kind, 'scaled');
+    const [first] = summary;
+    assert.ok(first);
+    assert.equal(first.kind, 'scaled');
     assert.equal(summary.filter((c) => c.kind === 'ingredient-changed').length, 0);
-    assert.equal(describeChange(summary[0] as SemanticChange), 'Scaled the whole recipe 2×');
+    assert.equal(describeChange(first), 'Scaled the whole recipe 2×');
   });
 
   it('leaves an ordinary edit alone', () => {

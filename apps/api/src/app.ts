@@ -12,6 +12,7 @@ import { auth } from './auth.ts';
 import { db, sql as rawSql } from './db/index.ts';
 import { env, githubOAuth, turnstile } from './env.ts';
 import { withViewer, type AppEnv } from './middleware/session.ts';
+import { withoutStaleSession } from './middleware/stale-session.ts';
 import { renderPage } from './og.ts';
 import { renderSitemap } from './sitemap.ts';
 import { listRoutes } from './routes/lists.ts';
@@ -97,7 +98,9 @@ export function createApp(options: { importNetwork?: ImportNetwork } = {}) {
 
   // better-auth owns everything under /api/auth and must run before withViewer:
   // it is what mints the session the rest of the app then reads.
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+  app.on(['GET', 'POST'], '/api/auth/*', async (c) =>
+    auth.handler(await withoutStaleSession(c.req.raw)),
+  );
 
   api.use('*', withViewer);
 

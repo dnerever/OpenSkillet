@@ -126,6 +126,14 @@ describe('instructions', () => {
       'Bake at 350°F & rest. Serve.',
     );
   });
+
+  it('strips markup that only appears once entities are decoded', () => {
+    assert.equal(
+      plainText('Mix &lt;script&gt;alert(1)&lt;/script&gt; well.'),
+      'Mix alert(1) well.',
+    );
+    assert.equal(plainText('<scr<script>ipt>Stir.'), 'ipt>Stir.');
+  });
 });
 
 describe('ingredient lines', () => {

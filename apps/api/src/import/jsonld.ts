@@ -167,6 +167,19 @@ const ENTITIES: Record<string, string> = {
  * plain read would leave as `&amp;`.
  */
 export function plainText(input: string): string {
+  // Decoding can surface new markup (`&lt;b&gt;` becomes `<b>`), so repeat
+  // until a pass changes nothing, then drop any `<` a malformed tag left so
+  // the result can never open a tag wherever it is shown.
+  let current = input;
+  for (let pass = 0; pass < 5; pass++) {
+    const next = stripMarkup(current);
+    if (next === current) break;
+    current = next;
+  }
+  return current.replace(/</g, '').replace(/\s+/g, ' ').trim();
+}
+
+function stripMarkup(input: string): string {
   return input
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<\/(p|div|li)>/gi, ' ')
@@ -180,9 +193,7 @@ export function plainText(input: string): string {
           ? parseInt(name.slice(1), 10)
           : NaN;
       return Number.isFinite(num) ? String.fromCodePoint(num) : whole;
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
+    });
 }
 
 /**
