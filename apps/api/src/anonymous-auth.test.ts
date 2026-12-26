@@ -96,6 +96,32 @@ describe('anonymous login ID accounts', () => {
     assert.deepEqual(await wrongPassword.json(), await unknownId.json());
   });
 
+  it('signs in by ID even when the browser still sends a signed-out session cookie', async () => {
+    const account = await createAnonymousAccount();
+    assert.equal((await post('/api/auth/login-id/saved', {}, account.cookie)).status, 200);
+    assert.equal(
+      (await post('/api/me/password', { password: PASSWORD }, account.cookie)).status,
+      200,
+    );
+
+    // A sign-out the server applied but the browser never heard back from:
+    // the cookie still names a session that no longer exists.
+    assert.equal((await post('/api/auth/sign-out', {}, account.cookie)).status, 200);
+
+    const signedIn = await post(
+      '/api/auth/sign-in/login-id',
+      { loginId: account.loginId, password: PASSWORD },
+      account.cookie,
+    );
+    assert.equal(signedIn.status, 200, await signedIn.clone().text());
+    const fresh = cookieOf(signedIn);
+    assert.match(fresh, /better-auth\.session_token=[^;\s]+/);
+
+    const me = await app.request('/api/me', { headers: headers(fresh) });
+    const body = (await me.json()) as { user: { id: string } | null };
+    assert.equal(body.user?.id, account.user.id);
+  });
+
   it('rate limits anonymous sign-up and login-ID guesses by client IP', async () => {
     setRateLimitsEnabled(true);
     const signUpIp = `198.51.100.${Math.floor(Math.random() * 200) + 1}`;

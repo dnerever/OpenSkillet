@@ -28,7 +28,7 @@ export type StepTimer = {
 };
 
 const PATTERN =
-  /(\d+(?:\.\d+)?)\s*(?:(?:–|—|-|\bto\b|\bor\b)\s*(\d+(?:\.\d+)?))?[\s-]*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\b/gi;
+  /(?<!\d)(\d+(?:\.\d+)?)(?:\s*(?:–|—|-|\bto\b|\bor\b)\s*(\d+(?:\.\d+)?))?[\s-]*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\b/gi;
 
 const SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
 

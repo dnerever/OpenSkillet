@@ -7,6 +7,7 @@ import { users } from '../db/schema.ts';
 import { currentUser, requireUser, withViewer, type AppEnv } from '../middleware/session.ts';
 import { generateLoginId, hashLoginId, normalizeLoginId } from '../services/login-id.ts';
 import { limits } from '../services/rate-limit.ts';
+import { headersWithoutStaleSession } from '../middleware/stale-session.ts';
 import { readBody } from './validate.ts';
 
 const SignInBody = z.object({
@@ -17,7 +18,7 @@ const SignInBody = z.object({
 export const loginIdRoutes = new Hono<AppEnv>()
   .use('*', withViewer)
   .post('/sign-up/anonymous', limits.anonymousSignup, async (c) => {
-    const requestHeaders = new Headers(c.req.raw.headers);
+    const requestHeaders = await headersWithoutStaleSession(c.req.raw);
     requestHeaders.delete('content-length');
     const response = await auth.handler(
       new Request(new URL('/api/auth/sign-in/anonymous', c.req.url), {
@@ -66,7 +67,7 @@ export const loginIdRoutes = new Hono<AppEnv>()
       );
     }
 
-    const requestHeaders = new Headers(c.req.raw.headers);
+    const requestHeaders = await headersWithoutStaleSession(c.req.raw);
     requestHeaders.delete('content-length');
     const response = await auth.handler(
       new Request(new URL('/api/auth/sign-in/username', c.req.url), {
