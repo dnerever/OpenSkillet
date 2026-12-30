@@ -120,5 +120,15 @@ export function LoadFailure({
   );
 }
 
+/**
+ * An address no route matches, in the app's own frame rather than the
+ * router's bare "Not Found": the header stays, and so does a way on.
+ */
+export function NotFound() {
+  return <LoadFailure error={new ApiError(404, 'Not found')} missing={NO_SUCH_PAGE} />;
+}
+
+const NO_SUCH_PAGE = 'There is nothing at this address. The link may be old or mistyped.';
+
 /** The sentence every recipe-shaped page shows for a 404. */
 export const NO_SUCH_RECIPE = 'There is no recipe at this address, or it is private.';

@@ -27,7 +27,7 @@ import { parseSearch, stringifySearch } from './lib/search-params.ts';
 import { readReason, type SignInReason } from './lib/sign-in-reasons.ts';
 import type { SearchSort } from './lib/api.ts';
 import { FeedbackProvider } from './components/Feedback.tsx';
-import { Loading } from './components/LoadState.tsx';
+import { Loading, NotFound } from './components/LoadState.tsx';
 
 /**
  * Handles live at the top level (`/chad-robertson/country-loaf`), which is
@@ -430,6 +430,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadDelay: 50,
   defaultPendingComponent: () => <Loading />,
+  defaultNotFoundComponent: NotFound,
   parseSearch,
   stringifySearch,
 });
