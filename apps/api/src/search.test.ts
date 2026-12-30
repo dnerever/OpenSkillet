@@ -204,6 +204,57 @@ describe('search', () => {
     });
   });
 
+  describe('cooking from what you have', () => {
+    const PANTRY = `p${run}9`;
+    const make = async (slug: string, title: string, items: string[]) => {
+      const res = await app.request('/api/recipes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...auth(cook) },
+        body: JSON.stringify({
+          slug,
+          content: `---\nschema: 1\ntitle: ${title}\ningredients:\n${items
+            .map((item) => `  - { qty: 1, item: ${item} }`)
+            .join('\n')}\ntags: [${PANTRY}]\n---\n\nCook it.\n`,
+        }),
+      });
+      assert.equal(res.status, 201, await res.clone().text());
+    };
+
+    before(async () => {
+      await make(`omelette-${run}`, `Omelette ${run}`, ['egg', 'baby spinach', 'feta']);
+      await make(`pancake-${run}`, `Pancake ${run}`, ['egg', 'plain flour', 'milk']);
+      await make(`rice-${run}`, `Rice ${run}`, ['basmati rice']);
+    });
+
+    it('finds recipes by what they use, the one using more first', async () => {
+      const { res, body } = await search(`tag=${PANTRY}&have=eggs&have=spinach`);
+      assert.equal(res.status, 200);
+      assert.deepEqual(titles(body), [`Omelette ${run}`, `Pancake ${run}`]);
+    });
+
+    it('says what each one still needs', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=eggs&have=spinach`);
+      assert.deepEqual(
+        body.recipes.map((r: any) => r.missing),
+        [['feta'], ['plain flour', 'milk']],
+      );
+    });
+
+    it('reads a two-word ingredient as one thing', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=${encodeURIComponent('basmati rice')}`);
+      assert.deepEqual(titles(body), [`Rice ${run}`]);
+      assert.deepEqual(body.recipes[0].missing, []);
+    });
+
+    it('ignores a blank entry, and leaves missing off an ordinary search', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=&have=feta`);
+      assert.deepEqual(titles(body), [`Omelette ${run}`]);
+      const plain = await search(`tag=${PANTRY}`);
+      assert.equal(plain.body.total, 3);
+      assert.equal('missing' in plain.body.recipes[0], false);
+    });
+  });
+
   describe('sorting and paging', () => {
     it('sorts by popularity', async () => {
       const target = `Tagged Thing ${run}`;

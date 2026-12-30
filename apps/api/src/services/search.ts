@@ -20,6 +20,11 @@ export type SearchSort = 'relevance' | 'recent' | 'popular';
 export type SearchQuery = {
   q?: string | undefined;
   tags?: string[] | undefined;
+  /**
+   * What the cook has: ingredients, any one of which is enough for a recipe
+   * to show. Recipes that use more of them rank first.
+   */
+  have?: string[] | undefined;
   sort?: SearchSort | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
@@ -49,9 +54,39 @@ const rank = (q: string): SQL<number> => raw<number>`ts_rank(
     setweight(to_tsvector('english', coalesce(${recipes.descriptionCache}, '')), 'C'),
     ${toQuery(q)})`;
 
-function conditions({ q, tags }: SearchQuery): SQL[] {
+/**
+ * Each thing the cook has, as its own query: `plainto_tsquery` so "olive oil"
+ * means both words, in the one ingredient line or across two, and stemmed so
+ * "eggs" finds "egg". Blank entries drop out, since an empty query matches
+ * nothing and would only be noise in the count.
+ */
+const haveQueries = (have: string[] | undefined): SQL[] =>
+  (have ?? []).map((item) => raw`plainto_tsquery('english', ${item})`);
+
+/** How many of the cook's ingredients a recipe uses. */
+const usedCount = (have: string[]): SQL<number> =>
+  raw<number>`(${raw.join(
+    haveQueries(have).map((q) => raw`(${recipes.ingredientVector} @@ ${q})::int`),
+    raw` + `,
+  )})`;
+
+/**
+ * The recipe's ingredient lines that none of the cook's ingredients account
+ * for: what they would still have to buy. Worked out per line, so "olive oil"
+ * covers "extra virgin olive oil" but not "oil" and "olives" on two lines.
+ */
+const stillNeeded = (have: string[]): SQL<string[]> =>
+  raw<string[]>`array(
+    select line from unnest(string_to_array(coalesce(${recipes.ingredientsCache}, ''), E'\n')) as line
+    where line <> '' and not (to_tsvector('english', line) @@ (${raw.join(haveQueries(have), raw` || `)}))
+  )`;
+
+function conditions({ q, tags, have }: SearchQuery): SQL[] {
   const where: SQL[] = [indexed!];
   if (q) where.push(raw`${recipes.searchVector} @@ ${toQuery(q)}`);
+  if (have?.length) {
+    where.push(raw`${recipes.ingredientVector} @@ (${raw.join(haveQueries(have), raw` || `)})`);
+  }
   // Built as an explicit ARRAY[…] rather than binding the JS array: drizzle
   // spreads an array parameter into one placeholder per element, which
   // Postgres then reads as a record, not a text[].
@@ -65,10 +100,16 @@ function conditions({ q, tags }: SearchQuery): SQL[] {
   return where;
 }
 
-function ordering(sort: SearchSort, q: string | undefined): SQL[] {
+function ordering(sort: SearchSort, { q, have }: SearchQuery): SQL[] {
   // Every ordering ends on id so a tie can never reorder between pages, which
   // is the failure that makes offset pagination skip or repeat a row.
   const tiebreak = [desc(recipes.updatedAt), desc(recipes.id)];
+  // Using more of what is in the kitchen comes before any other order: a
+  // recipe that takes the eggs and the spinach answers the question better
+  // than a newer one that takes only the eggs.
+  if (have?.length) {
+    return [desc(usedCount(have)), ...ordering(sort, { q })];
+  }
   if (sort === 'popular') {
     return [desc(recipes.starCount), desc(recipes.forkCount), ...tiebreak];
   }
@@ -97,11 +138,12 @@ export async function searchRecipes(db: Db, query: SearchQuery) {
       .select({
         recipe: recipes,
         owner: publicUserColumns,
+        ...(query.have?.length ? { missing: stillNeeded(query.have) } : {}),
       })
       .from(recipes)
       .innerJoin(users, eq(users.id, recipes.ownerId))
       .where(where)
-      .orderBy(...ordering(sort, query.q))
+      .orderBy(...ordering(sort, query))
       .limit(limit)
       .offset(offset),
     db
@@ -119,6 +161,7 @@ export async function searchRecipes(db: Db, query: SearchQuery) {
     recipes: rows.map((row) => ({
       ...serializeRecipeSummary(row.recipe, parents),
       owner: row.owner,
+      ...('missing' in row ? { missing: row.missing } : {}),
     })),
     total,
     sort,

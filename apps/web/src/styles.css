@@ -1577,6 +1577,11 @@ button.small {
 .card-foot .badge {
   margin-left: 0;
 }
+/* Searching by what is in the kitchen: what a recipe would still need. */
+.card-missing {
+  margin: 0;
+  font-size: 0.85rem;
+}
 .tags.small {
   margin: 0;
 }
@@ -1816,6 +1821,14 @@ h2.sentence-head {
   flex: 1;
   font-size: 1rem;
   padding: 0.6rem 0.8rem;
+}
+.searchbar.pantry {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.searchbar.pantry label {
+  flex-basis: 100%;
+  font-weight: 600;
 }
 .result-head {
   display: flex;

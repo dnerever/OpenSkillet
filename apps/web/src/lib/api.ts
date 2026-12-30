@@ -316,21 +316,25 @@ export type SearchSort = 'relevance' | 'recent' | 'popular';
 export type SearchParams = {
   q?: string | undefined;
   tags?: string[] | undefined;
+  /** What the cook has in: any of it is enough, more of it ranks higher. */
+  have?: string[] | undefined;
   sort?: SearchSort | undefined;
   offset?: number | undefined;
 };
 
 export type SearchPage = {
-  recipes: (RecipeSummary & { owner: RecipeOwner })[];
+  /** `missing` only when searching by `have`: the ingredients still to get. */
+  recipes: (RecipeSummary & { owner: RecipeOwner; missing?: string[] })[];
   total: number;
   sort: SearchSort;
   nextOffset: number | null;
 };
 
-export function searchQueryString({ q, tags, sort, offset }: SearchParams): string {
+export function searchQueryString({ q, tags, have, sort, offset }: SearchParams): string {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   for (const tag of tags ?? []) params.append('tag', tag);
+  for (const item of have ?? []) params.append('have', item);
   if (sort) params.set('sort', sort);
   if (offset) params.set('offset', String(offset));
   return params.toString();

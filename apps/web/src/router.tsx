@@ -205,9 +205,15 @@ const searchRoute = createRoute({
       .map(String)
       .filter(Boolean);
     const sort = search['sort'];
+    const pantry = search['have'];
+    const have = (Array.isArray(pantry) ? pantry : pantry === undefined ? [] : [pantry])
+      .map(String)
+      .filter(Boolean);
     return {
       q: typeof search['q'] === 'string' ? search['q'] : '',
       tag,
+      // Optional, unlike tag, so every existing link to search stays as it is.
+      ...(have.length ? { have } : {}),
       ...(typeof sort === 'string' && SORTS.has(sort as SearchSort)
         ? { sort: sort as SearchSort }
         : {}),

@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { env } from '../env.ts';
+import { fillIngredientsCache } from './ingredients-cache.ts';
 
 /**
  * `tsc` emits JavaScript but not the `.sql` files beside it, so the compiled
@@ -33,6 +34,8 @@ const client = postgres(env.DATABASE_URL, { max: 1, onnotice: () => {} });
 try {
   await migrate(drizzle(client), { migrationsFolder: migrationsFolder() });
   console.log('migrations applied');
+  const filled = await fillIngredientsCache(client);
+  if (filled) console.log(`filled ingredients for ${filled} recipe(s)`);
 } finally {
   await client.end();
 }

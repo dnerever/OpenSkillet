@@ -1,6 +1,7 @@
 import { parseRecipe } from '@openskillet/format';
 import { eq, isNotNull } from 'drizzle-orm';
 import { db, sql } from './index.ts';
+import { ingredientsCacheOf } from './ingredients-cache.ts';
 import { recipes, versions } from './schema.ts';
 
 /**
@@ -21,7 +22,8 @@ let skipped = 0;
 
 for (const row of rows) {
   try {
-    const { frontmatter } = parseRecipe(row.content);
+    const doc = parseRecipe(row.content);
+    const { frontmatter } = doc;
     await db
       .update(recipes)
       .set({
@@ -29,6 +31,7 @@ for (const row of rows) {
         descriptionCache: frontmatter.description ?? null,
         imageCache: frontmatter.image ?? null,
         tagsCache: frontmatter.tags ?? [],
+        ingredientsCache: ingredientsCacheOf(doc),
         totalTimeMinutes: frontmatter.time?.total ?? null,
       })
       .where(eq(recipes.id, row.id));

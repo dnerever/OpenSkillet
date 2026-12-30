@@ -10,6 +10,7 @@ import {
 import { parseRecipe, serializeRecipe, type RecipeDoc } from '@openskillet/format';
 import { and, desc, eq, inArray, lt, or, sql as raw } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
+import { ingredientsCacheOf } from '../db/ingredients-cache.ts';
 import {
   comments,
   listItems,
@@ -105,6 +106,7 @@ export function cachesOf(doc: RecipeDoc) {
     descriptionCache: doc.frontmatter.description ?? null,
     imageCache: doc.frontmatter.image ?? null,
     tagsCache: doc.frontmatter.tags ?? [],
+    ingredientsCache: ingredientsCacheOf(doc),
     totalTimeMinutes: doc.frontmatter.time?.total ?? null,
   };
 }
