@@ -13,6 +13,7 @@ import {
   searchFromOptions,
 } from '../lib/cook-options.ts';
 import { ingredientsInStep, statedAmount } from '../lib/step-ingredients.ts';
+import { tickKey, useTicked } from '../lib/use-ticked.ts';
 import { useTimers } from '../lib/use-timers.ts';
 import { useWakeLock } from '../lib/use-wake-lock.ts';
 import { useWide } from '../lib/use-wide.ts';
@@ -60,7 +61,12 @@ export function CookPage() {
       })),
     [wide],
   );
-  const [got, setGot] = useState<ReadonlySet<number>>(new Set());
+  // The recipe page's ticks, so what went in the bowl there is still ticked
+  // here, and the other way round on the way back.
+  const { ticked: got, toggle: toggleGot } = useTicked(
+    tickKey(handle, slug),
+    frontmatter?.ingredients.length ?? 0,
+  );
   const trigger = useRef<HTMLButtonElement>(null);
   const done = useRef<HTMLButtonElement>(null);
 
@@ -315,13 +321,7 @@ export function CookPage() {
                             <input
                               type="checkbox"
                               checked={got.has(i)}
-                              onChange={() =>
-                                setGot((previous) => {
-                                  const next = new Set(previous);
-                                  if (!next.delete(i)) next.add(i);
-                                  return next;
-                                })
-                              }
+                              onChange={() => toggleGot(i)}
                             />
                             <span>
                               {amountOf(ing) && `${amountOf(ing)} `}
