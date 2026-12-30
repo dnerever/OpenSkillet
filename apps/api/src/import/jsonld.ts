@@ -29,7 +29,10 @@ const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null &&
 function typesOf(node: Node): string[] {
   const t = node['@type'];
   const list = Array.isArray(t) ? t : [t];
-  return list.filter((v): v is string => typeof v === 'string').map((v) => v.toLowerCase());
+  // `http://schema.org/Recipe` and `schema:Recipe` are the same type, spelled in full.
+  return list
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.toLowerCase().replace(/^(?:https?:\/\/schema\.org\/|schema:)/, ''));
 }
 
 /**
@@ -64,6 +67,8 @@ export function findRecipeNode(html: string): Node | null {
       } else if (isNode(node)) {
         const graph = node['@graph'];
         if (graph) stack.push(...(Array.isArray(graph) ? (graph as unknown[]) : [graph]));
+        // A WebPage or Article that is about the recipe holds it here.
+        if (node['mainEntity']) stack.push(node['mainEntity']);
         if (typesOf(node).includes('recipe')) found.push(node);
         // Index whole nodes by id so a bare `{"@id": …}` pointer can be
         // followed later. A pointer is a node with nothing but the id, and it

@@ -42,6 +42,21 @@ describe('finding the recipe in a page', () => {
     assert.equal(node?.['name'], 'Blueberry Baked Oatmeal');
   });
 
+  it('finds a recipe a page holds as its main entity, or names in full', () => {
+    const page = (data: unknown) =>
+      `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+    const recipe = { '@type': 'Recipe', name: 'Rye' };
+    assert.equal(findRecipeNode(page({ '@type': 'WebPage', mainEntity: recipe }))?.['name'], 'Rye');
+    assert.equal(
+      findRecipeNode(page({ '@type': 'http://schema.org/Recipe', name: 'Rye' }))?.['name'],
+      'Rye',
+    );
+    assert.equal(
+      findRecipeNode(page({ '@type': ['schema:Recipe'], name: 'Rye' }))?.['name'],
+      'Rye',
+    );
+  });
+
   it('is null for a page with no recipe on it', () => {
     assert.equal(findRecipeNode('<html><body><p>Just a blog post.</p></body></html>'), null);
   });
