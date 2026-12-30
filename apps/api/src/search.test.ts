@@ -148,6 +148,13 @@ describe('search', () => {
       assert.equal(original.forkCount, 1);
     });
 
+    it('lists the original in the sitemap, not every fork of it', async () => {
+      const sitemap = await (await app.request('/sitemap.xml')).text();
+      assert.ok(sitemap.includes(`/${cook.handle}/title-${run}<`));
+      assert.ok(!sitemap.includes(`/${other.handle}/`), 'the fork is reached through its original');
+      assert.ok(!sitemap.includes(`secret-${run}`));
+    });
+
     it('understands a quoted phrase', async () => {
       const { body } = await search(`q=${encodeURIComponent(`"${TOKEN} Loaf"`)}`);
       assert.deepEqual(titles(body), [`${TOKEN} Loaf`]);
