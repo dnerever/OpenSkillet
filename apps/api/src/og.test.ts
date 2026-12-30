@@ -191,6 +191,8 @@ describe('renderPage', () => {
       `/${owner.handle}/lists/no-such-list`,
       `/${owner.handle}/does-not-exist/history`,
       '/a/b/c/d/e',
+      '/%E0%A4%A',
+      `/${owner.handle}/%E0%A4%A`,
     ]) {
       assert.equal((await render(path)).status, 404, path);
     }
@@ -204,6 +206,10 @@ describe('renderPage', () => {
 
     const terms = await render('/terms');
     assert.ok(terms.html.includes('<title>Terms of Service · OpenSkillet</title>'));
+
+    const grocery = await render('/grocery');
+    assert.equal(grocery.status, 200);
+    assert.ok(grocery.html.includes('<title>Grocery list · OpenSkillet</title>'));
 
     const settings = await render('/settings');
     assert.equal(settings.status, 200);
