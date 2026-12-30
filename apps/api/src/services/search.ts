@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, sql as raw, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import { recipes, users } from '../db/schema.ts';
-import { forkParentsOf, serializeRecipeSummary } from './recipes.ts';
+import { forkParentsOf, indexed, serializeRecipeSummary } from './recipes.ts';
 import { publicUserColumns } from './users.ts';
 
 /**
@@ -9,6 +9,10 @@ import { publicUserColumns } from './users.ts';
  * returns public recipes and nothing else, ever. A search that could be talked
  * into returning a private recipe is a worse leak than a listing that could,
  * because the attacker gets to choose the query.
+ *
+ * It also lists what the browse index lists: a fork of a public recipe is the
+ * original again under another name, so it is found through the original's
+ * fork count rather than as a second, identical result.
  */
 
 export type SearchSort = 'relevance' | 'recent' | 'popular';
@@ -46,7 +50,7 @@ const rank = (q: string): SQL<number> => raw<number>`ts_rank(
     ${toQuery(q)})`;
 
 function conditions({ q, tags }: SearchQuery): SQL[] {
-  const where: SQL[] = [eq(recipes.visibility, 'public')];
+  const where: SQL[] = [indexed!];
   if (q) where.push(raw`${recipes.searchVector} @@ ${toQuery(q)}`);
   // Built as an explicit ARRAY[…] rather than binding the JS array: drizzle
   // spreads an array parameter into one placeholder per element, which
@@ -131,7 +135,7 @@ export async function listTags(db: Db, limit = 40) {
   return db
     .select({ tag, count: raw<number>`count(*)::int` })
     .from(recipes)
-    .where(eq(recipes.visibility, 'public'))
+    .where(indexed)
     .groupBy(tag)
     .orderBy(raw`count(*) desc`, asc(tag))
     .limit(Math.min(Math.max(limit, 1), 200));

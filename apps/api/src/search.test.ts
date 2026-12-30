@@ -92,6 +92,12 @@ describe('search', () => {
       title: `Tagged Thing ${run}`,
       tags: [TOKEN, 'vegan', `t${run}`],
     });
+    const forked = await app.request(`/api/recipes/${cook.handle}/title-${run}/fork`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...auth(other) },
+      body: '{}',
+    });
+    assert.equal(forked.status, 201, await forked.clone().text());
     await create(cook, `secret-${run}`, {
       title: `${TOKEN} Secret`,
       visibility: 'private',
@@ -132,6 +138,14 @@ describe('search', () => {
       const { body } = await search(`q=${TOKEN}`, cook);
       assert.ok(!titles(body).includes(`${TOKEN} Secret`));
       assert.equal(body.total, 3);
+    });
+
+    it('finds the original, not every fork of it', async () => {
+      const { body } = await search(`q=${TOKEN}`);
+      const owners = body.recipes.map((r: any) => r.owner.handle);
+      assert.ok(!owners.includes(other.handle), 'the fork is reached through its original');
+      const original = body.recipes.find((r: any) => r.title === `${TOKEN} Loaf`);
+      assert.equal(original.forkCount, 1);
     });
 
     it('understands a quoted phrase', async () => {
