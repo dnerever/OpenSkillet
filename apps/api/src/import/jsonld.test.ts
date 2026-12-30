@@ -227,6 +227,16 @@ describe('yield', () => {
     });
   });
 
+  it('reads a yield written as a sentence or a range', () => {
+    assert.deepEqual(yieldFrom('Serves 4'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('Serves 4 people'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('Makes 12 cookies'), { count: 12, unit: 'cookie' });
+    assert.deepEqual(yieldFrom('Yield: 2 loaves'), { count: 2, unit: 'loaf' });
+    assert.deepEqual(yieldFrom('4-6 servings'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('6 to 8 servings'), { count: 6, unit: 'serving' });
+    assert.deepEqual(yieldFrom('about 24'), { count: 24, unit: 'serving' });
+  });
+
   it('drops a yield with no number rather than inventing one', () => {
     assert.equal(yieldFrom(['a big bowl']), null);
     assert.equal(yieldFrom(undefined), null);
