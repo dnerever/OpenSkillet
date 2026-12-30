@@ -25,9 +25,32 @@ export function registerOfflineSupport(): void {
  */
 export async function clearOfflineCopies(): Promise<void> {
   if (!('caches' in window)) return;
-  await Promise.all(
-    ['openskillet-recipes', 'openskillet-media'].map((name) => caches.delete(name)),
-  );
+  await Promise.all([
+    ...['openskillet-recipes', 'openskillet-media'].map((name) => caches.delete(name)),
+    replaceShell(),
+  ]);
+}
+
+/**
+ * The offline shell is a page's HTML, and older workers saved whichever page
+ * was opened last, private recipe title and all. The front page is the same
+ * for everyone, so it is what takes the shell's place.
+ */
+async function replaceShell(): Promise<void> {
+  try {
+    const names = (await caches.keys()).filter((name) => name.startsWith('openskillet-app-'));
+    if (names.length === 0) return;
+    const front = await fetch('/', { cache: 'no-store', credentials: 'omit' });
+    await Promise.all(
+      names.map(async (name) => {
+        const cache = await caches.open(name);
+        if (front.ok) await cache.put('/__shell', front.clone());
+        else await cache.delete('/__shell');
+      }),
+    );
+  } catch {
+    // Offline while signing out: the shell stays until the next deploy replaces it.
+  }
 }
 
 const subscribe = (onChange: () => void) => {

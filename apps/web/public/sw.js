@@ -89,11 +89,17 @@ async function cacheFirst(request, cacheName) {
  * Pages: the network's answer when there is one — it carries the page's own
  * title and status — and otherwise the shell, which the app turns into the
  * right page from the address and whatever recipes it has saved.
+ *
+ * Only the front page refreshes the shell. Every other page is rendered for
+ * whoever asked, so a private recipe's page carries its title, and the shell
+ * outlives signing out: the next person offline would read it on every page.
  */
 async function page(request) {
   try {
     const response = await fetch(request);
-    if (response.ok) (await caches.open(APP)).put(SHELL, response.clone());
+    if (response.ok && new URL(request.url).pathname === '/') {
+      (await caches.open(APP)).put(SHELL, response.clone());
+    }
     return response;
   } catch {
     return (await caches.match(SHELL)) ?? Response.error();
