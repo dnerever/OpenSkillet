@@ -554,8 +554,9 @@ function EmailSignUpFlow({
         await setPassword(password);
       } catch (err) {
         // The account exists from here on: if this address already had a
-        // password, the code just signed them in to it.
-        if (err instanceof ApiError && err.status === 400) {
+        // password, the code just signed them in to it. A password the form
+        // refused (too long, say) comes back with its issues, and is shown.
+        if (err instanceof ApiError && err.status === 400 && !err.issues) {
           await onDone();
           return;
         }
