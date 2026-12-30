@@ -129,6 +129,9 @@ export function CookPage() {
        * not what any of them mean here.
        */
       if (showIngredients && !wide) return;
+      // Space on a focused timer, checkbox or button is that control's own
+      // press, not a turn of the page.
+      if (event.key === ' ' && isControl(event.target)) return;
       if (event.key === 'ArrowRight' || event.key === ' ') {
         event.preventDefault();
         go(index + 1);
@@ -391,4 +394,14 @@ function groupByIndex<T extends Ingredient>(ingredients: readonly T[]) {
     else groups.push({ group: ing.group, items: [{ ing, index }] });
   });
   return groups;
+}
+
+/** What a space bar presses or types into, rather than scrolls. */
+function isControl(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(
+      'button, a[href], input, select, textarea, [contenteditable="true"], [role="button"]',
+    ) !== null
+  );
 }
