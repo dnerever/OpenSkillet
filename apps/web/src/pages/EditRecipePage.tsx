@@ -6,7 +6,13 @@ import { LoadFailure, Loading, NO_SUCH_RECIPE } from '../components/LoadState.ts
 import { RecipeEditor } from '../components/RecipeEditor.tsx';
 import { RestoredDraft } from '../components/RestoredDraft.tsx';
 import { ApiError, fetchRecipe, updateRecipe, type RecipeIssueWire } from '../lib/api.ts';
-import { loadSavedDraft, useDraftAutosave, type SavedDraft } from '../lib/saved-draft.ts';
+import {
+  forgetSavedDraft,
+  loadSavedDraft,
+  useDraftAutosave,
+  type SavedDraft,
+} from '../lib/saved-draft.ts';
+import { useCurrentUser } from '../lib/session.ts';
 import { useLeaveGuard } from '../lib/use-leave-guard.tsx';
 import { useTitle } from '../lib/use-title.ts';
 import { useFeedback } from '../components/Feedback.tsx';
@@ -46,14 +52,20 @@ export function EditRecipePage() {
   /**
    * Edits kept from a visit that ended without saving, offered back only while
    * the recipe is still the version they were made to — see `SavedDraft`.
-   * Checked once, as soon as that version has loaded.
+   * Checked once, as soon as that version has loaded. Per account, like a new
+   * recipe's, so signing out keeps them for whoever comes back to finish.
    */
-  const draftKey = `edit:${handle}/${slug}`;
+  const { user } = useCurrentUser();
+  const draftKey = `edit:${user?.id ?? ''}:${handle}/${slug}`;
   const [restored, setRestored] = useState<SavedDraft | null>(null);
   const [restoreChecked, setRestoreChecked] = useState(false);
-  if (!restoreChecked && data) {
+  if (!restoreChecked && data && user) {
     setRestoreChecked(true);
-    const saved = loadSavedDraft(draftKey, data.content);
+    // A draft kept before they were per account moves to this one: only the
+    // owner reaches this page, and the owner is who wrote it.
+    const unowned = `edit:${handle}/${slug}`;
+    const saved = loadSavedDraft(draftKey, data.content) ?? loadSavedDraft(unowned, data.content);
+    forgetSavedDraft(unowned);
     if (saved) {
       setRestored(saved);
       setDraft(saved.content);
@@ -61,7 +73,7 @@ export function EditRecipePage() {
   }
   const autosave = useDraftAutosave({
     key: draftKey,
-    base: data?.content,
+    base: user ? data?.content : undefined,
     content: draft ?? undefined,
     pristine: data ? [data.content] : [],
   });
