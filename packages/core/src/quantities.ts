@@ -6,6 +6,7 @@ import {
   type Ingredient,
   type MeasurementSystem,
 } from '@openskillet/format';
+import { NUMBER, readNumber } from './numbers.ts';
 
 /**
  * Amounts written into the method — "combine the flours with 700g of the
@@ -32,21 +33,6 @@ export type StepQuantity = {
    */
   item: string;
 };
-
-const VULGAR: Record<string, number> = {
-  '¼': 1 / 4,
-  '½': 1 / 2,
-  '¾': 3 / 4,
-  '⅓': 1 / 3,
-  '⅔': 2 / 3,
-  '⅛': 1 / 8,
-  '⅜': 3 / 8,
-  '⅝': 5 / 8,
-  '⅞': 7 / 8,
-};
-
-/** `1`, `1.5`, `1/2`, `1 1/2`, `½`, `1½`. */
-const NUMBER = String.raw`(?:\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+)?[¼½¾⅓⅔⅛⅜⅝⅞]?`;
 
 /**
  * Longest spellings first, so "tablespoons" is not read as "tablespoon" with
@@ -97,7 +83,7 @@ const UNIT_WORDS = [
  * a unit letter followed by another letter is the start of a word.
  */
 const PATTERN = new RegExp(
-  String.raw`(?<![\p{L}\d.\/])(${NUMBER})\s*(?:(?:–|—|-|\bto\b)\s*(${NUMBER}))?\s*(${UNIT_WORDS.map((u) => u.replace(' ', String.raw`\s`)).join('|')})\.?(?![\p{L}])`,
+  String.raw`(?<![\p{L}\d.\/])(${NUMBER}?)\s*(?:(?:–|—|-|\bto\b)\s*(${NUMBER}))?\s*(${UNIT_WORDS.map((u) => u.replace(' ', String.raw`\s`)).join('|')})\.?(?![\p{L}])`,
   'giu',
 );
 
@@ -173,20 +159,6 @@ function express(
     amount: formatQuantity(shown.qty, shown.unit),
     unit: formatUnit(shown.unit, shown.qty),
   };
-}
-
-function readNumber(raw: string): number | null {
-  const text = raw.trim();
-  if (text === '') return null;
-  const vulgar = text.match(/[¼½¾⅓⅔⅛⅜⅝⅞]$/u)?.[0];
-  const rest = vulgar ? text.slice(0, -vulgar.length).trim() : text;
-
-  let value = vulgar ? (VULGAR[vulgar] ?? 0) : 0;
-  for (const part of rest.split(/\s+/).filter(Boolean)) {
-    const [num, den] = part.split('/');
-    value += den === undefined ? Number(num) : Number(num) / Number(den);
-  }
-  return Number.isFinite(value) ? value : null;
 }
 
 /** Up to three words, stopping at punctuation: "of the water, then" → "water". */

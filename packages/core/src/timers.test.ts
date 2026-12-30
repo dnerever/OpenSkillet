@@ -39,6 +39,17 @@ describe('findTimers', () => {
     assert.deepEqual(durations('Blanch 30 seconds. Bake at 220 for 12m.'), [30, 720]);
   });
 
+  it('reads a fraction of an hour as the fraction it is', () => {
+    assert.deepEqual(durations('Roast 1 1/2 hours.'), [5400]);
+    assert.deepEqual(durations('Rest 1½ hours.'), [5400]);
+    assert.deepEqual(durations('Boil 3 1/2 minutes.'), [210]);
+    assert.deepEqual(durations('Steep ½ hour.'), [1800]);
+    assert.deepEqual(labels('Roast 1 1/2 hours.'), ['Roast']);
+    const [range] = findTimers('Braise 2 1/2 to 3 hours.');
+    assert.equal(range?.seconds, 9000);
+    assert.equal(range?.maxSeconds, 10800);
+  });
+
   it('reads a hyphenated adjective as the duration it is', () => {
     assert.deepEqual(phrases('Set a 5-minute timer.'), ['5-minute']);
   });
