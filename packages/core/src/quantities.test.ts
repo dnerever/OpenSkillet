@@ -41,6 +41,14 @@ describe('findQuantities', () => {
     assert.equal(q?.text, '20–25 g');
   });
 
+  it('stays fast on a long run of spaces after a number', () => {
+    // Each space could belong to either of two optional gaps, which made a
+    // pasted step with a wide gap cost seconds to read.
+    const started = performance.now();
+    assert.deepEqual(findQuantities(`1${' '.repeat(20_000)}x`), []);
+    assert.ok(performance.now() - started < 500);
+  });
+
   it('leaves counts, temperatures, lengths and times alone', () => {
     assert.deepEqual(
       found('Make 6 wells. Bake at 450°F for 20 minutes. Score 1cm deep. Add 2 garlic cloves.'),

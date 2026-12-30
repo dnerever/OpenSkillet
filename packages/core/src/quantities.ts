@@ -83,7 +83,7 @@ const UNIT_WORDS = [
  * a unit letter followed by another letter is the start of a word.
  */
 const PATTERN = new RegExp(
-  String.raw`(?<![\p{L}\d.\/])(${NUMBER}?)\s*(?:(?:–|—|-|\bto\b)\s*(${NUMBER}))?\s*(${UNIT_WORDS.map((u) => u.replace(' ', String.raw`\s`)).join('|')})\.?(?![\p{L}])`,
+  String.raw`(?<![\p{L}\d.\/])(${NUMBER})\s*(?:(?:–|—|-|\bto\b)\s*(${NUMBER})\s*)?(${UNIT_WORDS.map((u) => u.replace(' ', String.raw`\s`)).join('|')})\.?(?![\p{L}])`,
   'giu',
 );
 
