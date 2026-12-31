@@ -79,7 +79,12 @@ export default defineConfig({
      * browser uses and the path the API serves have to be the same one.
      */
     proxy: {
-      '/api': { target: 'http://localhost:8787', changeOrigin: true },
+      // `API_PORT` when 8787 belongs to another project: run the API with
+      // `PORT` set to the same number.
+      '/api': {
+        target: `http://localhost:${process.env['API_PORT'] ?? '8787'}`,
+        changeOrigin: true,
+      },
     },
   },
 });

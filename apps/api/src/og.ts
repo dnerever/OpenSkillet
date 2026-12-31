@@ -36,6 +36,7 @@ const SITE = 'OpenSkillet';
 const STATIC: Record<string, Omit<PageMeta, 'status'>> = {
   '': { canonical: '/' },
   search: { title: 'Search', noindex: true },
+  grocery: { title: 'Grocery list', noindex: true },
   signin: { title: 'Sign in', noindex: true },
   new: { title: 'New recipe', noindex: true },
   settings: { title: 'Settings', noindex: true },
@@ -54,7 +55,13 @@ const RECIPE_SUBPAGES = new Set(['cook', 'history', 'forks', 'proposals', 'edit'
  * that does not exist.
  */
 export async function metaForPath(db: Db, path: string, viewer: Viewer): Promise<PageMeta> {
-  const segments = path.split('/').filter(Boolean).map(decodeURIComponent);
+  let segments: string[];
+  try {
+    segments = path.split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    // A stray `%` in a pasted link names nothing, and must not take the page down.
+    return { status: 404, title: 'Not found', noindex: true };
+  }
   const [first = '', second, third, fourth] = segments;
 
   if (segments.length <= 1 && first in STATIC) return { status: 200, ...STATIC[first] };

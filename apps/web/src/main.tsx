@@ -15,6 +15,25 @@ initSentry();
 initAnalytics();
 registerOfflineSupport();
 
+/**
+ * A tab opened before a deploy still asks for the old build's files, and the
+ * server no longer has them. The router reloads for a missing page, but a
+ * missing stylesheet or a split-off component (the proposal editor) lands on
+ * "Something went wrong". Reloading once fetches the new build; the session
+ * key stops a file that is truly gone from reloading for ever.
+ */
+window.addEventListener('vite:preloadError', (event) => {
+  const key = `openskillet:reloaded:${location.pathname}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  location.reload();
+});
+
 const root = document.getElementById('root');
 if (!root) throw new Error('#root missing from index.html');
 

@@ -62,7 +62,12 @@ describe('email sign-up by code', () => {
     const early = await post('/api/auth/sign-in/email', { email, password: PASSWORD });
     assert.equal(early.status, 401);
 
-    assert.equal((await post('/api/me/password', { password: 'short' }, cookie)).status, 400);
+    // The web tells a refused password from one already set by its issues.
+    const short = await post('/api/me/password', { password: 'short' }, cookie);
+    assert.equal(short.status, 400);
+    assert.ok(((await short.json()) as { issues?: unknown[] }).issues?.length);
+    const long = await post('/api/me/password', { password: 'x'.repeat(129) }, cookie);
+    assert.equal(long.status, 400);
     const set = await post('/api/me/password', { password: PASSWORD }, cookie);
     assert.equal(set.status, 200, await set.clone().text());
 
@@ -117,6 +122,7 @@ describe('email sign-up by code', () => {
     const cookie = (await verify(email, code)).headers.get('set-cookie');
     const set = await post('/api/me/password', { password: 'a-different-password' }, cookie);
     assert.equal(set.status, 400);
+    assert.equal(((await set.json()) as { issues?: unknown[] }).issues, undefined);
 
     const old = await post('/api/auth/sign-in/email', { email, password: PASSWORD });
     assert.equal(old.status, 200);

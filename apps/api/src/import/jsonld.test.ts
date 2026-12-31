@@ -42,6 +42,21 @@ describe('finding the recipe in a page', () => {
     assert.equal(node?.['name'], 'Blueberry Baked Oatmeal');
   });
 
+  it('finds a recipe a page holds as its main entity, or names in full', () => {
+    const page = (data: unknown) =>
+      `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+    const recipe = { '@type': 'Recipe', name: 'Rye' };
+    assert.equal(findRecipeNode(page({ '@type': 'WebPage', mainEntity: recipe }))?.['name'], 'Rye');
+    assert.equal(
+      findRecipeNode(page({ '@type': 'http://schema.org/Recipe', name: 'Rye' }))?.['name'],
+      'Rye',
+    );
+    assert.equal(
+      findRecipeNode(page({ '@type': ['schema:Recipe'], name: 'Rye' }))?.['name'],
+      'Rye',
+    );
+  });
+
   it('is null for a page with no recipe on it', () => {
     assert.equal(findRecipeNode('<html><body><p>Just a blog post.</p></body></html>'), null);
   });
@@ -225,6 +240,16 @@ describe('yield', () => {
       count: 16,
       unit: 'serving',
     });
+  });
+
+  it('reads a yield written as a sentence or a range', () => {
+    assert.deepEqual(yieldFrom('Serves 4'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('Serves 4 people'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('Makes 12 cookies'), { count: 12, unit: 'cookie' });
+    assert.deepEqual(yieldFrom('Yield: 2 loaves'), { count: 2, unit: 'loaf' });
+    assert.deepEqual(yieldFrom('4-6 servings'), { count: 4, unit: 'serving' });
+    assert.deepEqual(yieldFrom('6 to 8 servings'), { count: 6, unit: 'serving' });
+    assert.deepEqual(yieldFrom('about 24'), { count: 24, unit: 'serving' });
   });
 
   it('drops a yield with no number rather than inventing one', () => {

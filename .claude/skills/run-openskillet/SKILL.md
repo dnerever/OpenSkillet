@@ -171,7 +171,10 @@ against a non-local `DATABASE_URL`** unless `ALLOW_REMOTE_TEST_DB=1`.
   the web port serves HTTP 200 while nothing works. Vite also silently falls
   back to **:5174** when :5173 is taken — and its proxy target is hardcoded to
   `localhost:8787`, so a fallback Vite happily proxies to _someone else's_ API.
-  Always confirm via `/api/health`, not by the port answering.
+  Always confirm via `/api/health`, not by the port answering. When :8787
+  belongs to another project, move this stack instead of stopping that one:
+  `PORT=8797` for the API, `API_PORT=8797` for Vite, and `WEB_URL` for the
+  driver if Vite landed somewhere other than :5173.
 - **better-auth rejects requests with no `Origin`.** A bare `fetch`/`curl` POST
   to `/api/auth/sign-up/email` through the Vite proxy returns
   `403 {"code":"MISSING_OR_NULL_ORIGIN"}`. Send `Origin: http://localhost:5173`.

@@ -71,6 +71,11 @@ export function clearSavedDraft(store: Storage | null, key: string): void {
   }
 }
 
+/** Throws away what this browser kept for `key`. */
+export function forgetSavedDraft(key: string): void {
+  clearSavedDraft(storage(), key);
+}
+
 /** What this browser kept for `key`, if it was written against `base`. */
 export function loadSavedDraft(key: string, base: string): SavedDraft | null {
   return readSavedDraft(storage(), key, base);

@@ -29,7 +29,10 @@ const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null &&
 function typesOf(node: Node): string[] {
   const t = node['@type'];
   const list = Array.isArray(t) ? t : [t];
-  return list.filter((v): v is string => typeof v === 'string').map((v) => v.toLowerCase());
+  // `http://schema.org/Recipe` and `schema:Recipe` are the same type, spelled in full.
+  return list
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.toLowerCase().replace(/^(?:https?:\/\/schema\.org\/|schema:)/, ''));
 }
 
 /**
@@ -64,6 +67,8 @@ export function findRecipeNode(html: string): Node | null {
       } else if (isNode(node)) {
         const graph = node['@graph'];
         if (graph) stack.push(...(Array.isArray(graph) ? (graph as unknown[]) : [graph]));
+        // A WebPage or Article that is about the recipe holds it here.
+        if (node['mainEntity']) stack.push(node['mainEntity']);
         if (typesOf(node).includes('recipe')) found.push(node);
         // Index whole nodes by id so a bare `{"@id": …}` pointer can be
         // followed later. A pointer is a node with nothing but the id, and it
@@ -316,32 +321,50 @@ export function isoMinutes(value: unknown): number | null {
  * A bare number means servings, because that is what every site that writes one
  * means. Anything with no number at all is dropped rather than guessed at: the
  * yield scales the whole recipe, so a wrong count is worse than none.
+ *
+ * Sites also write it as a sentence — `Serves 4`, `Makes 12 cookies`,
+ * `Yield: 2 loaves` — or a range, `4-6 servings`. The lead-in goes, and a
+ * range counts as its first number: the unit is what follows the range.
  */
 export function yieldFrom(value: unknown): { count: number; unit: string } | null {
   for (const raw of stringList(value).concat(typeof value === 'number' ? [String(value)] : [])) {
-    const text = plainText(raw);
-    const m = /^(\d+(?:\.\d+)?)\s*(.*)$/.exec(text);
+    const text = plainText(raw).replace(YIELD_LEAD, '');
+    const m = /^(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(.*)$/i.exec(text);
     if (!m) continue;
     const count = Number(m[1]);
     if (!Number.isFinite(count) || count <= 0) continue;
     const rest = (m[2] ?? '').trim().replace(/[.,;]+$/, '');
-    const unit = rest === '' ? 'serving' : singular(rest);
+    const unit = rest === '' || /^people$/i.test(rest) ? 'serving' : singular(rest);
     return { count, unit };
   }
   return null;
 }
 
+/** `Serves`, `Makes about`, `Yield:`, the words a sentence-shaped yield opens with. */
+const YIELD_LEAD =
+  /^(?:(?:yields?|serves|servings|makes|feeds|about|approximately|approx\.?|up to)\s*:?\s*)+/i;
+
+/** Plurals of the `f` units a yield is counted in. */
+const F_PLURALS: Record<string, string> = { loaves: 'loaf', halves: 'half', leaves: 'leaf' };
+
+/** Yields whose one is `-ie`, not `-y`: `cookies` is not a plural of cooky. */
+const IE_NOUNS = new Set(['cookie', 'brownie', 'pie', 'smoothie', 'hoagie', 'veggie']);
+
 /** `servings` → `serving`. The schema wants the unit as one of a thing. */
 function singular(word: string): string {
   const first = word.split(/\s+/)[0] ?? word;
   const rest = word.slice(first.length).trim();
-  const base = first.endsWith('ies')
-    ? `${first.slice(0, -3)}y`
-    : first.endsWith('es') && /(ch|sh|ss|x)es$/i.test(first)
-      ? first.slice(0, -2)
-      : first.endsWith('s') && !first.endsWith('ss')
-        ? first.slice(0, -1)
-        : first;
+  const base = F_PLURALS[first.toLowerCase()]
+    ? first.slice(0, 1) + (F_PLURALS[first.toLowerCase()] as string).slice(1)
+    : IE_NOUNS.has(first.toLowerCase().slice(0, -1))
+      ? first.slice(0, -1)
+      : first.endsWith('ies')
+        ? `${first.slice(0, -3)}y`
+        : first.endsWith('es') && /(ch|sh|ss|x)es$/i.test(first)
+          ? first.slice(0, -2)
+          : first.endsWith('s') && !first.endsWith('ss')
+            ? first.slice(0, -1)
+            : first;
   return rest ? `${base} ${rest}` : base;
 }
 

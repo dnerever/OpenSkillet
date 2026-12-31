@@ -47,8 +47,9 @@ export function buildShoppingList(fm: Frontmatter, system?: MeasurementSystem): 
   const byItem = new Map<string, Draft>();
 
   for (const ing of fm.ingredients) {
-    const key = ing.item.trim().toLowerCase();
+    const key = itemKey(byItem, ing.item);
     let draft = byItem.get(key);
+    if (draft && ing.item.trim().length > draft.item.length) draft.item = ing.item.trim();
     if (!draft) {
       draft = {
         item: ing.item.trim(),
@@ -110,6 +111,20 @@ export function mergeShoppingItems(items: ShoppingItem[]): ShoppingItem[] {
   }
 
   return settleDrafts(order, byItem);
+}
+
+/**
+ * Where `item` belongs: `1 egg` for the glaze and `3 eggs` for the dough are
+ * one line of four. Only a spelling already on the list is matched, so a word
+ * that merely ends in s (molasses, couscous) is never trimmed on its own.
+ */
+function itemKey(byItem: Map<string, Draft>, item: string): string {
+  const key = item.trim().toLowerCase();
+  if (byItem.has(key)) return key;
+  const variants = [key + 's', key + 'es'];
+  if (key.endsWith('s')) variants.push(key.slice(0, -1));
+  if (key.endsWith('es')) variants.push(key.slice(0, -2));
+  return variants.find((v) => byItem.has(v)) ?? key;
 }
 
 function settleDrafts(

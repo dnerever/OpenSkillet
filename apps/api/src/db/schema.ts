@@ -142,6 +142,13 @@ export const recipes = pgTable(
     /** The hero image's URL, cached for the same reason the title is. */
     imageCache: text('image_cache'),
     tagsCache: text('tags_cache').array().notNull().default([]),
+    /**
+     * What the recipe calls for, one ingredient per line: `item` only, no
+     * amounts. Read by "cook from what you have", which asks what a recipe
+     * uses rather than what it is called. Null until filled: rows written
+     * before the column existed are filled in by `db/migrate.ts`.
+     */
+    ingredientsCache: text('ingredients_cache'),
     totalTimeMinutes: integer('total_time_minutes'),
 
     // Nullable only in the window between INSERT recipe and INSERT root version,
@@ -203,6 +210,10 @@ export const recipes = pgTable(
     searchVector: tsvector('search_vector').generatedAlwaysAs(
       sql`setweight(to_tsvector('english', coalesce(title_cache, '')), 'A') || setweight(array_to_tsvector(tags_cache), 'B') || setweight(to_tsvector('english', coalesce(description_cache, '')), 'C')`,
     ),
+    /** Stemmed, so "eggs" in the pantry finds "1 egg" in the recipe. */
+    ingredientVector: tsvector('ingredient_vector').generatedAlwaysAs(
+      sql`to_tsvector('english', coalesce(ingredients_cache, ''))`,
+    ),
   },
   (t) => [
     uniqueIndex('recipes_owner_slug_idx').on(t.ownerId, t.slug),
@@ -213,6 +224,7 @@ export const recipes = pgTable(
     index('recipes_visibility_updated_idx').on(t.visibility, t.updatedAt, t.id),
     index('recipes_tags_idx').using('gin', t.tagsCache),
     index('recipes_search_idx').using('gin', t.searchVector),
+    index('recipes_ingredients_idx').using('gin', t.ingredientVector),
     // Popularity sort, and the tiebreak that keeps it deterministic.
     index('recipes_popular_idx').on(t.visibility, t.starCount, t.forkCount, t.id),
   ],

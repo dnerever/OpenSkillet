@@ -129,8 +129,13 @@ export function formatQuantity(qty: number | null, unit?: string): string {
     return Number.isInteger(qty) ? String(qty) : String(Math.round(qty * 100) / 100);
   }
 
-  const whole = Math.floor(qty);
-  const rest = qty - whole;
+  // Within a sixteenth of the next whole is the next whole: ⅓ cup ×3 is a cup,
+  // not 0.99 of one.
+  const whole = qty - Math.floor(qty) > 1 - 0.0625 ? Math.ceil(qty) : Math.floor(qty);
+  const rest = Math.max(qty - whole, 0);
+  // Below the smallest spoon, an ugly decimal beats `0 tsp`: ⅛ tsp halved is
+  // still salt, and the reader has to be told there is some.
+  if (whole === 0 && qty > 0 && rest < 0.0625) return String(Number(qty.toPrecision(1)));
   if (rest < 0.0625) return String(whole);
 
   let best: [number, string] | undefined;

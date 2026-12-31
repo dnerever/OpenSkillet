@@ -13,6 +13,7 @@ import {
   searchFromOptions,
 } from '../lib/cook-options.ts';
 import { ingredientsInStep, statedAmount } from '../lib/step-ingredients.ts';
+import { tickKey, useTicked } from '../lib/use-ticked.ts';
 import { useTimers } from '../lib/use-timers.ts';
 import { useWakeLock } from '../lib/use-wake-lock.ts';
 import { useWide } from '../lib/use-wide.ts';
@@ -60,7 +61,12 @@ export function CookPage() {
       })),
     [wide],
   );
-  const [got, setGot] = useState<ReadonlySet<number>>(new Set());
+  // The recipe page's ticks, so what went in the bowl there is still ticked
+  // here, and the other way round on the way back.
+  const { ticked: got, toggle: toggleGot } = useTicked(
+    tickKey(handle, slug),
+    frontmatter?.ingredients.length ?? 0,
+  );
   const trigger = useRef<HTMLButtonElement>(null);
   const done = useRef<HTMLButtonElement>(null);
 
@@ -123,6 +129,9 @@ export function CookPage() {
        * not what any of them mean here.
        */
       if (showIngredients && !wide) return;
+      // Space on a focused timer, checkbox or button is that control's own
+      // press, not a turn of the page.
+      if (event.key === ' ' && isControl(event.target)) return;
       if (event.key === 'ArrowRight' || event.key === ' ') {
         event.preventDefault();
         go(index + 1);
@@ -315,13 +324,7 @@ export function CookPage() {
                             <input
                               type="checkbox"
                               checked={got.has(i)}
-                              onChange={() =>
-                                setGot((previous) => {
-                                  const next = new Set(previous);
-                                  if (!next.delete(i)) next.add(i);
-                                  return next;
-                                })
-                              }
+                              onChange={() => toggleGot(i)}
                             />
                             <span>
                               {amountOf(ing) && `${amountOf(ing)} `}
@@ -391,4 +394,14 @@ function groupByIndex<T extends Ingredient>(ingredients: readonly T[]) {
     else groups.push({ group: ing.group, items: [{ ing, index }] });
   });
   return groups;
+}
+
+/** What a space bar presses or types into, rather than scrolls. */
+function isControl(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(
+      'button, a[href], input, select, textarea, [contenteditable="true"], [role="button"]',
+    ) !== null
+  );
 }

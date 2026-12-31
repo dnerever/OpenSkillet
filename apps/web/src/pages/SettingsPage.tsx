@@ -24,6 +24,8 @@ import { clearOfflineCopies } from '../lib/offline.ts';
 import { useTitle } from '../lib/use-title.ts';
 import { useFeedback } from '../components/Feedback.tsx';
 import { When } from '../components/When.tsx';
+import { Loading } from '../components/LoadState.tsx';
+import { SignInLink } from '../components/SignInLink.tsx';
 
 /** better-auth asks for a recent sign-in before changing credentials. */
 function failure(error: { status?: number; code?: string; message?: string }): string {
@@ -79,8 +81,18 @@ function Messages({ outcome }: { outcome: Outcome }) {
  */
 export function SettingsPage() {
   useTitle('Settings');
-  const { user } = useCurrentUser();
-  if (!user) return null;
+  const { user, isPending } = useCurrentUser();
+  if (isPending) return <Loading shape="text" />;
+  // Signed out (or just signed out here): say so, rather than a blank page.
+  if (!user) {
+    return (
+      <section className="narrow">
+        <h1>Settings</h1>
+        <p className="muted">Sign in to change your email, password and sign-in methods.</p>
+        <SignInLink className="button">Sign in</SignInLink>
+      </section>
+    );
+  }
 
   return (
     <section className="narrow">
