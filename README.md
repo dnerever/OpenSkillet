@@ -16,6 +16,16 @@ or [its history](https://openskillet.com/openrecipe-dev/tartine-country-loaf/his
 
 ![A recipe page: the recipe's panel with times and actions, a timeline of how the day breaks down, and the ingredients beside the method](docs/screenshots/recipe.png)
 
+### Two cooks, one line of dough
+
+![Two cooks have edited the same water line. The owner opens the conflict, keeps 800 g from the proposal and 84°F from the recipe, merges, and the history shows hydration going from 77.3% to 81.8%](docs/screenshots/merge.gif)
+
+One cook raised the water to 800 g while the owner made it warmer. The
+[three-way merge](packages/core/src/merge.ts) compares both with the version they
+started from, settles every line only one of them touched, and asks about the one
+they both did. The [diff](packages/core/src/diff.ts) then works out hydration from
+the weights, which no line of the recipe states.
+
 | A proposal, merging cleanly                     | History, with any two versions compared       |
 | ----------------------------------------------- | --------------------------------------------- |
 | ![Proposal page](docs/screenshots/proposal.png) | ![History page](docs/screenshots/history.png) |
