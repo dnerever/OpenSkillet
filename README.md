@@ -56,7 +56,7 @@ or [its history](https://openskillet.com/openrecipe-dev/tartine-country-loaf/his
 
 ```mermaid
 flowchart LR
-  SPA["apps/web<br/>React + TanStack Router"] -->|"/api"| API["apps/api<br/>Hono on Node"]
+  SPA["apps/web<br/>React + TanStack Router"] -->|"/api"| API["apps/api<br/>Node + TypeScript"]
   API --> PG[("Postgres<br/>Drizzle")]
   API --> S3[("S3-compatible<br/>object storage")]
   FMT["packages/format<br/>recipe document format"] -.-> SPA
@@ -82,15 +82,15 @@ A few decisions that carry most of the weight — each is written up in
   through [`services/authorization.ts`](apps/api/src/services/authorization.ts);
   routes never decide. A private recipe answers **404, never 403** — a 403
   would confirm it exists.
-- **One container, any host.** Hono serves the built SPA from the same origin as
-  the API: no CORS, no cross-site cookies. Migrations run before the server
+- **One container, any host.** The Node server hosts both the built SPA and the
+  API on one origin: no CORS, no cross-site cookies. Migrations run before the server
   binds, and the [`Dockerfile`](Dockerfile) is the only contract with the host.
 - **Tests against real infrastructure.** 800+ tests on Node's built-in runner.
   CI runs the API suite against real Postgres and S3-compatible storage, and
   [a guard](apps/api/src/test-guard.ts) refuses to run it against a non-local
   database.
 
-**Stack:** TypeScript · Node 24 · Hono · Drizzle · Postgres · better-auth ·
+**Stack:** TypeScript · Node 24 · Drizzle · Postgres · better-auth ·
 React 19 · Vite · TanStack Router & Query · CodeMirror 6 · Sentry
 
 ---
@@ -121,7 +121,7 @@ live site links to above.
 | `packages/core`        | **Pure** app feature logic: hash, diff, merge, scale, convert. No I/O.        |
 | `packages/format`      | Language-neutral recipe format, parser, JSON Schema and conformance fixtures. |
 | `packages/cli`         | Read-only `openrecipe` workspace CLI: fetch, lint and semantic diff.          |
-| `apps/api`             | Hono API on Node, Drizzle + Postgres.                                         |
+| `apps/api`             | API on Node, Drizzle + Postgres.                                              |
 | `apps/web`             | Vite + React SPA.                                                             |
 | `docs/ARCHITECTURE.md` | Architecture decisions, data model, authorization rules and API surface.      |
 | `docs/DEPLOY.md`       | Deploying: one Docker service on Render, Postgres on Neon.                    |
