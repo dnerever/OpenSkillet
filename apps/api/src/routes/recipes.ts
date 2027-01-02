@@ -59,6 +59,9 @@ const SearchQuery = z.object({
   // Repeated `?tag=` params. Matching is AND, which is what a reader narrowing
   // a list expects: bread + vegan means both.
   tag: z.union([z.string(), z.array(z.string())]).optional(),
+  // Repeated `?have=` params: what is in the kitchen. Matching is OR, the
+  // opposite of tags, because a recipe that uses some of it is still an answer.
+  have: z.union([z.string().max(100), z.array(z.string().max(100)).max(20)]).optional(),
   sort: z.enum(['relevance', 'recent', 'popular']).optional(),
   limit: z.coerce.number().int().min(1).max(50).optional(),
   offset: z.coerce.number().int().min(0).max(5000).optional(),
@@ -120,17 +123,21 @@ export const recipeRoutes = new Hono<AppEnv>()
   .get('/search', async (c) => {
     // `queries()` is the only accessor that keeps repeated params.
     const repeated = c.req.queries('tag');
-    const { q, tag, sort, limit, offset } = readQuery(
-      c,
-      SearchQuery,
-      repeated?.length ? { tag: repeated } : {},
-    );
+    const pantry = c.req.queries('have');
+    const { q, tag, have, sort, limit, offset } = readQuery(c, SearchQuery, {
+      ...(repeated?.length ? { tag: repeated } : {}),
+      ...(pantry?.length ? { have: pantry } : {}),
+    });
     const tags = tag === undefined ? undefined : Array.isArray(tag) ? tag : [tag];
+    const haves = (have === undefined ? [] : Array.isArray(have) ? have : [have])
+      .map((h) => h.trim())
+      .filter(Boolean);
 
     return c.json(
       await searchRecipes(db, {
         q: q || undefined,
         tags: tags?.map((t) => t.trim().toLowerCase()).filter(Boolean),
+        have: haves.length ? haves : undefined,
         sort,
         limit,
         offset,

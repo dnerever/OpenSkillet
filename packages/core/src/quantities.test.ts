@@ -22,6 +22,9 @@ describe('findQuantities', () => {
       findQuantities('Add ½ cup stock, then 1 1/2 cups more, then 1½ cups.').map((q) => q.qty),
       [0.5, 1.5, 1.5],
     );
+    const [hyphenated] = findQuantities('Add 1-1/2 cups flour.');
+    assert.equal(hyphenated?.qty, 1.5);
+    assert.equal(hyphenated?.maxQty, undefined, 'a mixed number, not a range down to ½');
   });
 
   it('spells units out or not, singular or plural', () => {
@@ -36,6 +39,14 @@ describe('findQuantities', () => {
     assert.equal(q?.qty, 20);
     assert.equal(q?.maxQty, 25);
     assert.equal(q?.text, '20–25 g');
+  });
+
+  it('stays fast on a long run of spaces after a number', () => {
+    // Each space could belong to either of two optional gaps, which made a
+    // pasted step with a wide gap cost seconds to read.
+    const started = performance.now();
+    assert.deepEqual(findQuantities(`1${' '.repeat(20_000)}x`), []);
+    assert.ok(performance.now() - started < 500);
   });
 
   it('leaves counts, temperatures, lengths and times alone', () => {
@@ -56,6 +67,7 @@ describe('restateQuantity', () => {
     assert.deepEqual(restated('with 700g of the water', 2), ['1400 g']);
     assert.deepEqual(restated('the remaining 50g water', 0.5), ['25 g']);
     assert.deepEqual(restated('Add 20–25 g of salt.', 2), ['40–50 g']);
+    assert.deepEqual(restated('Add 1-1/2 cups flour.', 2), ['3 cups']);
   });
 
   it('converts with it too — and water goes into a cup, not onto a scale', () => {

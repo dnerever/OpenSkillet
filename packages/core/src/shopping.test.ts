@@ -68,6 +68,31 @@ Mix.
     assert.deepEqual(find('salt')?.notes, ['to taste']);
   });
 
+  it('puts the singular and the plural of a thing on one line, spelled as the plural', () => {
+    const fm = parseRecipe(`---
+schema: 1
+title: Glazed
+ingredients:
+  - { qty: 1, item: egg, group: Glaze }
+  - { qty: 3, item: Eggs }
+  - { qty: 2, unit: tbsp, item: molasses }
+  - { qty: 1, item: tomato }
+  - { qty: 2, item: tomatoes }
+---
+
+Bake.
+`).frontmatter;
+    const list = buildShoppingList(fm);
+    assert.deepEqual(
+      list.map((i) => [i.item, i.amounts.map((a) => a.qty)]),
+      [
+        ['Eggs', [4]],
+        ['molasses', [2]],
+        ['tomatoes', [3]],
+      ],
+    );
+  });
+
   it('handles a bare count', () => {
     assert.deepEqual(find('eggs')?.amounts, [{ qty: 3 }]);
   });

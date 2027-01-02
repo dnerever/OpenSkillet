@@ -1,3 +1,5 @@
+import { NUMBER, readNumber } from './numbers.ts';
+
 /**
  * Timers are read out of the prose, not authored as data — the same bet the
  * step list makes. Cooks write "bake for 20–25 minutes"; cook mode turns that
@@ -27,8 +29,10 @@ export type StepTimer = {
   label?: string;
 };
 
-const PATTERN =
-  /(?<!\d)(\d+(?:\.\d+)?)(?:\s*(?:–|—|-|\bto\b|\bor\b)\s*(\d+(?:\.\d+)?))?[\s-]*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\b/gi;
+const PATTERN = new RegExp(
+  String.raw`(?<![\d.\/])(${NUMBER})(?:\s*(?:–|—|-|\bto\b|\bor\b)\s*(${NUMBER}))?[\s-]*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\b`,
+  'giu',
+);
 
 const SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
 
@@ -45,13 +49,13 @@ export function findTimers(text: string): StepTimer[] {
     const per = SECONDS[(m[3] ?? '').trim().toLowerCase()[0] ?? ''];
     if (per === undefined) continue;
 
-    const low = Number(m[1]) * per;
+    const low = (readNumber(m[1] ?? '') ?? NaN) * per;
     if (!Number.isFinite(low) || low <= 0) continue;
 
     // A range that runs backwards is a typo. The unit is still unambiguous, so
     // the first number becomes a plain timer rather than the phrase becoming
     // nothing at all.
-    const upper = m[2] === undefined ? undefined : Number(m[2]) * per;
+    const upper = m[2] === undefined ? undefined : (readNumber(m[2]) ?? NaN) * per;
     const high = upper !== undefined && Number.isFinite(upper) && upper > low ? upper : undefined;
 
     found.push({

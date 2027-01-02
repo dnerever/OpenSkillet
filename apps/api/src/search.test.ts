@@ -92,6 +92,12 @@ describe('search', () => {
       title: `Tagged Thing ${run}`,
       tags: [TOKEN, 'vegan', `t${run}`],
     });
+    const forked = await app.request(`/api/recipes/${cook.handle}/title-${run}/fork`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...auth(other) },
+      body: '{}',
+    });
+    assert.equal(forked.status, 201, await forked.clone().text());
     await create(cook, `secret-${run}`, {
       title: `${TOKEN} Secret`,
       visibility: 'private',
@@ -132,6 +138,21 @@ describe('search', () => {
       const { body } = await search(`q=${TOKEN}`, cook);
       assert.ok(!titles(body).includes(`${TOKEN} Secret`));
       assert.equal(body.total, 3);
+    });
+
+    it('finds the original, not every fork of it', async () => {
+      const { body } = await search(`q=${TOKEN}`);
+      const owners = body.recipes.map((r: any) => r.owner.handle);
+      assert.ok(!owners.includes(other.handle), 'the fork is reached through its original');
+      const original = body.recipes.find((r: any) => r.title === `${TOKEN} Loaf`);
+      assert.equal(original.forkCount, 1);
+    });
+
+    it('lists the original in the sitemap, not every fork of it', async () => {
+      const sitemap = await (await app.request('/sitemap.xml')).text();
+      assert.ok(sitemap.includes(`/${cook.handle}/title-${run}<`));
+      assert.ok(!sitemap.includes(`/${other.handle}/`), 'the fork is reached through its original');
+      assert.ok(!sitemap.includes(`secret-${run}`));
     });
 
     it('understands a quoted phrase', async () => {
@@ -180,6 +201,57 @@ describe('search', () => {
       const body = (await res.json()) as any;
       const mine = body.tags.find((t: any) => t.tag === `t${run}`);
       assert.equal(mine?.count, 2, 'counts public recipes only');
+    });
+  });
+
+  describe('cooking from what you have', () => {
+    const PANTRY = `p${run}9`;
+    const make = async (slug: string, title: string, items: string[]) => {
+      const res = await app.request('/api/recipes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...auth(cook) },
+        body: JSON.stringify({
+          slug,
+          content: `---\nschema: 1\ntitle: ${title}\ningredients:\n${items
+            .map((item) => `  - { qty: 1, item: ${item} }`)
+            .join('\n')}\ntags: [${PANTRY}]\n---\n\nCook it.\n`,
+        }),
+      });
+      assert.equal(res.status, 201, await res.clone().text());
+    };
+
+    before(async () => {
+      await make(`omelette-${run}`, `Omelette ${run}`, ['egg', 'baby spinach', 'feta']);
+      await make(`pancake-${run}`, `Pancake ${run}`, ['egg', 'plain flour', 'milk']);
+      await make(`rice-${run}`, `Rice ${run}`, ['basmati rice']);
+    });
+
+    it('finds recipes by what they use, the one using more first', async () => {
+      const { res, body } = await search(`tag=${PANTRY}&have=eggs&have=spinach`);
+      assert.equal(res.status, 200);
+      assert.deepEqual(titles(body), [`Omelette ${run}`, `Pancake ${run}`]);
+    });
+
+    it('says what each one still needs', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=eggs&have=spinach`);
+      assert.deepEqual(
+        body.recipes.map((r: any) => r.missing),
+        [['feta'], ['plain flour', 'milk']],
+      );
+    });
+
+    it('reads a two-word ingredient as one thing', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=${encodeURIComponent('basmati rice')}`);
+      assert.deepEqual(titles(body), [`Rice ${run}`]);
+      assert.deepEqual(body.recipes[0].missing, []);
+    });
+
+    it('ignores a blank entry, and leaves missing off an ordinary search', async () => {
+      const { body } = await search(`tag=${PANTRY}&have=&have=feta`);
+      assert.deepEqual(titles(body), [`Omelette ${run}`]);
+      const plain = await search(`tag=${PANTRY}`);
+      assert.equal(plain.body.total, 3);
+      assert.equal('missing' in plain.body.recipes[0], false);
     });
   });
 

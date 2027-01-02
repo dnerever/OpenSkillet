@@ -79,9 +79,10 @@ test('sign in with an existing account, then sign out', async ({ page }) => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
 
-    // Signed out, the settings page is no longer reachable.
+    // Signed out, the settings page asks for a sign-in and offers nothing to change.
     await page.goto('/settings');
-    await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCount(0);
+    await expect(page.getByText(/Sign in to change your email/)).toBeVisible();
+    await expect(page.getByLabel('Current password')).toHaveCount(0);
   } finally {
     await removeAccount(page, account.email, [PASSWORD]);
   }

@@ -105,6 +105,18 @@ describe('formatQuantity', () => {
     assert.equal(formatQuantity(2, 'cup'), '2');
   });
 
+  it('never rounds a small amount down to nothing', () => {
+    assert.equal(formatQuantity(0.06, 'tsp'), '0.06');
+    assert.equal(formatQuantity(0.03, 'tsp'), '0.03');
+    assert.equal(formatQuantity(0, 'tsp'), '0');
+  });
+
+  it('rounds up to a whole when it is all but one', () => {
+    assert.equal(formatQuantity(0.99, 'cup'), '1');
+    assert.equal(formatQuantity(1.97, 'tbsp'), '2');
+    assert.equal(formatQuantity(1.9, 'cup'), '1⅞');
+  });
+
   it('uses decimals for mass', () => {
     assert.equal(formatQuantity(166.67, 'g'), '166.67');
     assert.equal(formatQuantity(500, 'g'), '500');

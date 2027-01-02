@@ -17,32 +17,35 @@ const SORTS: { value: SearchSort; label: string }[] = [
  * what "discovery" means for an archive.
  */
 export function SearchPage() {
-  const { q = '', tag = [], sort } = useSearch({ from: '/search' });
+  const { q = '', tag = [], have = [], sort } = useSearch({ from: '/search' });
   useTitle(q ? `“${q}” | Search` : tag.length ? `${tag.join(', ')} | Search` : 'Search');
   const navigate = useNavigate();
   const [draftState, setDraftState] = useState({ query: q, draft: q });
   if (draftState.query !== q) setDraftState({ query: q, draft: q });
   const draft = draftState.query === q ? draftState.draft : q;
+  const [pantry, setPantry] = useState('');
 
   // Built whole rather than merged, because the route's search type is total —
   // a partial update would drop `tag` on every sort change.
-  const update = (next: { q?: string; tag?: string[]; sort?: SearchSort }) => {
+  const update = (next: { q?: string; tag?: string[]; have?: string[]; sort?: SearchSort }) => {
     const chosen = next.sort ?? sort;
+    const pantryList = next.have ?? have;
     void navigate({
       to: '/search',
       search: {
         q: next.q ?? q,
         tag: next.tag ?? tag,
+        ...(pantryList.length ? { have: pantryList } : {}),
         ...(chosen ? { sort: chosen } : {}),
       },
     });
   };
 
   const results = useInfiniteQuery({
-    queryKey: ['search', q, tag, sort],
+    queryKey: ['search', q, tag, have, sort],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      searchRecipes({ q, tags: tag, ...(sort ? { sort } : {}), offset: pageParam }),
+      searchRecipes({ q, tags: tag, have, ...(sort ? { sort } : {}), offset: pageParam }),
     getNextPageParam: (last) => last.nextOffset,
   });
 
@@ -82,6 +85,53 @@ export function SearchPage() {
         />
         <button type="submit">Search</button>
       </form>
+
+      {/*
+        Cook from what you have. Separate from the box above because it asks a
+        different question: not "which recipe is this" but "what can I make",
+        where any of the list is enough and the rest is what to buy.
+      */}
+      <form
+        className="searchbar pantry"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const added = pantry
+            .split(',')
+            .map((item) => item.trim().toLowerCase())
+            .filter((item) => item && !have.includes(item));
+          setPantry('');
+          if (added.length) update({ have: [...have, ...added] });
+        }}
+      >
+        <label htmlFor="pantry">What do you have?</label>
+        <input
+          id="pantry"
+          type="text"
+          value={pantry}
+          onChange={(e) => setPantry(e.target.value)}
+          placeholder="eggs, spinach, feta"
+          autoComplete="off"
+        />
+        <button type="submit" className="secondary">
+          Add
+        </button>
+      </form>
+
+      {have.length > 0 && (
+        <ul className="tags active-tags" aria-label="What you have">
+          {have.map((item) => (
+            <li key={item} className="on">
+              <button
+                type="button"
+                onClick={() => update({ have: have.filter((x) => x !== item) })}
+                aria-label={`Remove ${item}`}
+              >
+                {item} <span aria-hidden="true">✕</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {tag.length > 0 && (
         <ul className="tags active-tags">
@@ -131,6 +181,7 @@ export function SearchPage() {
               key={`${recipe.owner.handle}/${recipe.slug}`}
               recipe={recipe}
               handle={recipe.owner.handle}
+              missing={recipe.missing}
             />
           ))}
         </ul>

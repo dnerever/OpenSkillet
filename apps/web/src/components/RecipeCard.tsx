@@ -16,6 +16,7 @@ export function RecipeCard({
   showOwner = true,
   action,
   changes,
+  missing,
 }: {
   recipe: RecipeSummary;
   handle: string;
@@ -27,6 +28,8 @@ export function RecipeCard({
    * the "Fork of" line, which the page has already said.
    */
   changes?: { lines: string[]; count: number };
+  /** Searching by what the cook has: what this recipe would still need. */
+  missing?: string[] | undefined;
 }) {
   return (
     <li className="card">
@@ -79,6 +82,18 @@ export function RecipeCard({
             </ul>
           )}
         </div>
+      )}
+
+      {missing && (
+        <p className="card-missing">
+          {missing.length === 0 ? (
+            'You have everything for this.'
+          ) : (
+            <>
+              <span className="muted">Still to get:</span> {missing.join(', ')}
+            </>
+          )}
+        </p>
       )}
 
       {/* Without this, a fork beside its original reads as a duplicate. */}

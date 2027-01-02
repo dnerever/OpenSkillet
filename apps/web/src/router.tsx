@@ -27,7 +27,7 @@ import { parseSearch, stringifySearch } from './lib/search-params.ts';
 import { readReason, type SignInReason } from './lib/sign-in-reasons.ts';
 import type { SearchSort } from './lib/api.ts';
 import { FeedbackProvider } from './components/Feedback.tsx';
-import { Loading } from './components/LoadState.tsx';
+import { Loading, NotFound } from './components/LoadState.tsx';
 
 /**
  * Handles live at the top level (`/chad-robertson/country-loaf`), which is
@@ -205,9 +205,15 @@ const searchRoute = createRoute({
       .map(String)
       .filter(Boolean);
     const sort = search['sort'];
+    const pantry = search['have'];
+    const have = (Array.isArray(pantry) ? pantry : pantry === undefined ? [] : [pantry])
+      .map(String)
+      .filter(Boolean);
     return {
       q: typeof search['q'] === 'string' ? search['q'] : '',
       tag,
+      // Optional, unlike tag, so every existing link to search stays as it is.
+      ...(have.length ? { have } : {}),
       ...(typeof sort === 'string' && SORTS.has(sort as SearchSort)
         ? { sort: sort as SearchSort }
         : {}),
@@ -430,6 +436,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadDelay: 50,
   defaultPendingComponent: () => <Loading />,
+  defaultNotFoundComponent: NotFound,
   parseSearch,
   stringifySearch,
 });

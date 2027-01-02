@@ -28,6 +28,12 @@ const SHELL = '/__shell';
 /** Enough for every recipe a person is actually cooking from, not a mirror of the site. */
 const MAX_RECIPES = 60;
 const MAX_MEDIA = 60;
+/**
+ * How long a saved recipe waits on the network before it is shown instead.
+ * Kitchen Wi-Fi more often crawls than drops, and a fetch that never fails
+ * never reaches the saved copy. The fetch carries on and refreshes the copy.
+ */
+const PATIENCE_MS = 4000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -89,11 +95,17 @@ async function cacheFirst(request, cacheName) {
  * Pages: the network's answer when there is one — it carries the page's own
  * title and status — and otherwise the shell, which the app turns into the
  * right page from the address and whatever recipes it has saved.
+ *
+ * Only the front page refreshes the shell. Every other page is rendered for
+ * whoever asked, so a private recipe's page carries its title, and the shell
+ * outlives signing out: the next person offline would read it on every page.
  */
 async function page(request) {
   try {
     const response = await fetch(request);
-    if (response.ok) (await caches.open(APP)).put(SHELL, response.clone());
+    if (response.ok && new URL(request.url).pathname === '/') {
+      (await caches.open(APP)).put(SHELL, response.clone());
+    }
     return response;
   } catch {
     return (await caches.match(SHELL)) ?? Response.error();
@@ -102,23 +114,28 @@ async function page(request) {
 
 async function networkFirst(request, cacheName, max) {
   const cache = await caches.open(cacheName);
-  try {
-    const response = await fetch(request);
-    if (response.ok) {
-      // Deleted first so the fresh copy goes to the back of the line `trim` reads.
-      await cache.delete(request);
-      await cache.put(request, response.clone());
-      void trim(cache, max);
-    } else if (response.status === 404) {
-      // Deleted, or no longer yours to see: the saved copy goes too.
-      await cache.delete(request);
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    throw error;
+  const fresh = refresh(request, cache, max);
+  const cached = await cache.match(request);
+  if (!cached) return fresh;
+  let timer;
+  const slow = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(cached), PATIENCE_MS);
+  });
+  return Promise.race([fresh.catch(() => cached), slow]).finally(() => clearTimeout(timer));
+}
+
+async function refresh(request, cache, max) {
+  const response = await fetch(request);
+  if (response.ok) {
+    // Deleted first so the fresh copy goes to the back of the line `trim` reads.
+    await cache.delete(request);
+    await cache.put(request, response.clone());
+    void trim(cache, max);
+  } else if (response.status === 404) {
+    // Deleted, or no longer yours to see: the saved copy goes too.
+    await cache.delete(request);
   }
+  return response;
 }
 
 /** Oldest first: `keys()` is in insertion order. */
