@@ -46,5 +46,13 @@
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "@sentry/bundler-plugins": {
+      "glob": "^15.0.14"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": ">=0.25.0"
+    }
   }
 }
