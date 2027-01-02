@@ -1,5 +1,5 @@
 import { APIError, betterAuth } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { anonymous, emailOTP, username } from 'better-auth/plugins';
 import { like } from 'drizzle-orm';
@@ -23,6 +23,21 @@ const TURNSTILE_PATHS = new Set([
   '/request-password-reset',
   '/email-otp/send-verification-otp',
 ]);
+
+/**
+ * The account a followed `/verify-email` link moves to a new address, or null
+ * for any other kind of link. Only decodes: by the time a user row is being
+ * written, better-auth has already checked the token's signature and expiry.
+ */
+function emailChangeUserId(token: unknown): string | null {
+  if (typeof token !== 'string') return null;
+  const payload = JSON.parse(
+    Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'),
+  ) as { requestType?: unknown; userId?: unknown };
+  return payload.requestType === 'change-email-verification' && typeof payload.userId === 'string'
+    ? payload.userId
+    : null;
+}
 
 /**
  * Mounted at `/auth` rather than better-auth's default `/api/auth`: the API is
@@ -220,6 +235,25 @@ export const auth = betterAuth({
               handle: await claimUniqueHandle(db, seed),
             },
           };
+        },
+      },
+      update: {
+        /**
+         * Following an email-change link proves who reads the inbox, not who
+         * owns the account, so better-auth leaves an unverified account
+         * unverified: otherwise someone could point their account at a
+         * stranger's address and have the stranger's click vouch for it.
+         * Followed from a browser signed in to that same account, it proves
+         * both, and the new address counts as verified.
+         */
+        before: async (data, ctx) => {
+          if (ctx?.path !== '/verify-email' || !data.email) return;
+          const { token } = (ctx.query ?? {}) as { token?: unknown };
+          const userId = emailChangeUserId(token);
+          if (!userId) return;
+          const session = await getSessionFromCtx(ctx);
+          if (session?.user.id !== userId) return;
+          return { data: { ...data, emailVerified: true } };
         },
       },
     },

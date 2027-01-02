@@ -12,7 +12,7 @@ const emailFor = (name: string) => `as-${run}-${name}@example.test`;
 const PASSWORD = 'correct-horse-battery-staple';
 const NEW_PASSWORD = 'a-completely-different-passphrase';
 
-const send = (method: 'GET' | 'POST', path: string, body?: unknown, cookie?: string | null) =>
+const send = async (method: 'GET' | 'POST', path: string, body?: unknown, cookie?: string | null) =>
   app.request(path, {
     method,
     // The origin check needs an Origin whenever a Cookie is sent.
@@ -63,7 +63,8 @@ async function loggedLink(action: () => Promise<Response>): Promise<{ res: Respo
   return { res, url: new URL(link) };
 }
 
-const follow = (url: URL) => send('GET', url.pathname + url.search);
+const follow = (url: URL, cookie?: string) =>
+  send('GET', url.pathname + url.search, undefined, cookie);
 
 describe('account settings', () => {
   after(() => cleanupRun(`as-${run}-`));
@@ -170,7 +171,7 @@ describe('account settings', () => {
     const [before] = await db.select().from(users).where(eq(users.id, id));
     assert.equal(before?.email, email, 'nothing changes until the link is followed');
 
-    const verified = await follow(url);
+    const verified = await follow(url, cookie);
     assert.ok(verified.status < 400, await verified.clone().text());
 
     const [after] = await db.select().from(users).where(eq(users.id, id));
@@ -178,6 +179,36 @@ describe('account settings', () => {
     assert.equal(after?.emailVerified, true);
     assert.equal((await signIn(newEmail, PASSWORD)).status, 200);
     assert.equal((await signIn(email, PASSWORD)).status, 401);
+  });
+
+  it('does not count a new address as verified when the link is followed signed out', async () => {
+    const { cookie, id } = await signUp('stranger');
+    const newEmail = emailFor('stranger-new');
+    const { url } = await loggedLink(() =>
+      post('/api/auth/change-email', { newEmail, callbackURL: '/settings' }, cookie),
+    );
+
+    // Whoever reads the inbox may not be whoever holds the account.
+    const followed = await follow(url);
+    assert.ok(followed.status < 400, await followed.clone().text());
+    assert.equal(cookieOf(followed), '', 'the link does not sign anyone in');
+
+    const [after] = await db.select().from(users).where(eq(users.id, id));
+    assert.equal(after?.email, newEmail);
+    assert.equal(after?.emailVerified, false);
+  });
+
+  it('refuses an email-change link followed from another account', async () => {
+    const owner = await signUp('link-owner');
+    const other = await signUp('link-other');
+    const { url } = await loggedLink(() =>
+      post('/api/auth/change-email', { newEmail: emailFor('link-new') }, owner.cookie),
+    );
+    await follow(url, other.cookie);
+
+    const [after] = await db.select().from(users).where(eq(users.id, owner.id));
+    assert.equal(after?.email, owner.email);
+    assert.equal(after?.emailVerified, false);
   });
 
   it('makes a verified account approve from its current address first', async () => {
